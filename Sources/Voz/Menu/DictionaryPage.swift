@@ -140,20 +140,21 @@ private struct WordChip: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 6) {
-            Mapping(heard: heard, word: word, heardStyle: Theme.inkSecondary)
-                .foregroundStyle(Theme.ink)
-            Button(action: remove) {
+        Button(action: remove) {
+            HStack(spacing: 6) {
+                Mapping(heard: heard, word: word, heardStyle: Theme.inkSecondary)
+                    .foregroundStyle(Theme.ink)
                 Icon(.x, size: 11)
                     .foregroundStyle(hovering ? Theme.ink : Theme.inkTertiary)
             }
-            .buttonStyle(.plain)
-            .help("Remove")
+            .padding(.leading, 12)
+            .padding(.trailing, 10)
+            .frame(height: 28)
+            .background(Theme.selected.opacity(hovering ? 1 : 0.6), in: Capsule())
+            .contentShape(Capsule())
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 10)
-        .frame(height: 28)
-        .background(Theme.selected.opacity(hovering ? 1 : 0.6), in: Capsule())
+        .buttonStyle(.pressable(0.96))
+        .help("Remove \(word)")
         .onHover { hovering = $0 }
         .animation(Theme.Motion.hover, value: hovering)
     }
