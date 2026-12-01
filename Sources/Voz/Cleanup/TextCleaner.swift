@@ -117,6 +117,7 @@ final class TextCleaner {
             let output = CleanupOutput.sanitized(modelOutput, raw: chunk)
             if let rejection = CleanupGuard.rejection(raw: chunk, cleaned: output, mode: setup.mode, vocabulary: setup.vocabulary) {
                 Log.app.notice("Cleanup output rejected (\(rejection.rawValue)), using raw text")
+                model.forgetSession()
                 return ChunkResult(text: chunk, removed: 0, timedOut: false, rejection: rejection)
             }
             return ChunkResult(

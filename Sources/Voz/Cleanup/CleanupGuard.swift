@@ -25,8 +25,26 @@ enum CleanupGuard {
         if hasLeakedMarkup(raw: raw, cleaned: cleaned) { return .leakedTags }
         guard Double(cleanedWords.count) <= Double(rawWords.count) * maxLengthRatio else { return .tooLong }
         let preferred = Set(WordTokens.alphanumeric(vocabulary.joined(separator: " ")))
-        if mode == .light, !onlyDeletes(raw: rawWords, cleaned: cleanedWords.filter { !preferred.contains($0) }) { return .changedWords }
-        return nil
+        let unpreferred = cleanedWords.filter { !preferred.contains($0) }
+        switch mode {
+        case .light: return onlyDeletes(raw: rawWords, cleaned: unpreferred) ? nil : .changedWords
+        case .heavy: return longestUnspokenRun(raw: rawWords, cleaned: unpreferred) > maxUnspokenRun ? .changedWords : nil
+        }
+    }
+
+    /// Heavy cleanup may fix a misheard word or two. A longer run of words nobody said is a translation or an invention.
+    static let maxUnspokenRun = 2
+
+    /// Digits don't count, because heavy cleanup writes spoken numbers as digits.
+    private static func longestUnspokenRun(raw: [String], cleaned: [String]) -> Int {
+        var longest = 0
+        var run = 0
+        for word in cleaned {
+            let wasSpoken = word.contains(where: \.isNumber) || end(of: word, in: raw, from: raw.startIndex) != nil
+            run = wasSpoken ? 0 : run + 1
+            longest = max(longest, run)
+        }
+        return longest
     }
 
     /// Each cleaned word appears in the raw words, in order. One cleaned word may join neighbors, as in "chat GPT" to "ChatGPT".
