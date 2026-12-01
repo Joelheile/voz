@@ -99,6 +99,21 @@ private actor CancellationSeen {
         #expect(CleanupGuard.rejection(raw: "fix the login", cleaned: "<transcript>Fix the login.", mode: .heavy) == .leakedTags)
         #expect(CleanupGuard.rejection(raw: "fix the login", cleaned: "Fix the login, then deploy it to production today.", mode: .heavy) == .tooLong)
     }
+
+    @Test func heavyModeRejectsTranslatedOrInventedWords() {
+        #expect(CleanupGuard.rejection(raw: "wir sind gerade dabei in erste Kliniken in den USA zu expandieren", cleaned: "Wir sind gerade dabei, and are currently expanding to first clinics in the USA.", mode: .heavy) == .changedWords)
+        #expect(CleanupGuard.rejection(raw: "I get the issue dass das Bild nicht angezeigt wird", cleaned: "I get the issue that the image is not displayed.", mode: .heavy) == .changedWords)
+        #expect(CleanupGuard.rejection(raw: "the page loads too slowly", cleaned: "Die Seite lädt zu langsam.", mode: .heavy) == .changedWords)
+        #expect(CleanupGuard.rejection(raw: "I got the feedback that the updater doesn't recommend an update on its own", cleaned: "I got the feedback that the updater is not working, doesn't recommend an update on its own.", mode: .heavy) == .changedWords)
+    }
+
+    @Test func heavyModeAcceptsEditsThatKeepTheSpokenWords() {
+        #expect(CleanupGuard.rejection(raw: "wir brauchen erstens mehr Zeit zweitens mehr Budget", cleaned: "Wir brauchen:\n1. Mehr Zeit\n2. Mehr Budget", mode: .heavy) == nil)
+        #expect(CleanupGuard.rejection(raw: "ich habe das meeting verschoben because uh the client is traveling", cleaned: "Ich habe das Meeting verschoben, because the client is traveling.", mode: .heavy) == nil)
+        #expect(CleanupGuard.rejection(raw: "it costs twenty five euros on march third twenty twenty six", cleaned: "It costs €25 on March 3, 2026.", mode: .heavy) == nil)
+        #expect(CleanupGuard.rejection(raw: "I asked chat GPT about the pre seet round", cleaned: "I asked ChatGPT about the pre-seed round.", mode: .heavy) == nil)
+        #expect(CleanupGuard.rejection(raw: "we deploy on cooper netties with hell charts today", cleaned: "We deploy on Kubernetes with Helm charts today.", mode: .heavy, vocabulary: ["Kubernetes", "Helm"]) == nil)
+    }
 }
 
 @Suite struct SpeechLanguageTests {

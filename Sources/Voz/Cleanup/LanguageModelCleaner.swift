@@ -49,6 +49,11 @@ final class LanguageModelCleaner {
         }
     }
 
+    /// A rejected answer left in the session teaches the model to repeat it, so the next cleanup starts over.
+    func forgetSession() {
+        session = nil
+    }
+
     private func respond(to text: String, options: GenerationOptions) async throws -> String {
         while let current = running {
             _ = await current.result
