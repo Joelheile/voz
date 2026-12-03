@@ -835,6 +835,16 @@ struct ExtensionHostTests {
         #expect(try home.installedExtensions() == [InstalledExtension(name: "voz-things3", source: localSource(package.path), version: "0.1.0", description: "Say todo to add a to-do")])
     }
 
+    @Test func localFoldersReportDependenciesTheyHaveNotInstalled() throws {
+        let package = temporaryHome().root.appendingPathComponent("voz-things3")
+        try writeFile(#"{"name":"voz-things3","dependencies":{"chrono-node":"2.9.0","@scope/lib":"1.0.0"},"devDependencies":{"typescript":"5.9.3"}}"#, named: "package.json", in: package)
+        #expect(Packages.missingDependencies(in: package) == ["@scope/lib", "chrono-node"])
+        try writeFile("{}", named: "package.json", in: package.appendingPathComponent("node_modules/chrono-node"))
+        #expect(Packages.missingDependencies(in: package) == ["@scope/lib"])
+        try writeFile("{}", named: "package.json", in: package.appendingPathComponent("node_modules/@scope/lib"))
+        #expect(Packages.missingDependencies(in: package).isEmpty)
+    }
+
     @Test func historyShowsTheIconAPackageDeclares() throws {
         let home = temporaryHome()
         let meeting = home.root.appendingPathComponent("voz-meeting")

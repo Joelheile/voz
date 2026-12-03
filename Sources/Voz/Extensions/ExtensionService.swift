@@ -438,8 +438,10 @@ final class ExtensionService {
     private func launch() async throws {
         let generation = generation
         let script = Self.resources.appendingPathComponent("host.ts")
+        let bun = try await BunRuntime.ensure()
+        await Packages.installMissingDependencies(in: try home.localPackageDirectories(), bun: bun)
         let host = ExtensionHost(
-            launch: .init(bun: try await BunRuntime.ensure(), script: script, home: home, packageDirectories: try home.packageDirectories()),
+            launch: .init(bun: bun, script: script, home: home, packageDirectories: try home.packageDirectories()),
             onAction: { [weak self] action in
                 Task { @MainActor in
                     guard let self, self.generation == generation else { return }

@@ -111,6 +111,30 @@ enum Packages {
         try stop()
     }
 
+    /// Installs what local folders declare but lack, so a fresh clone or `git clean` doesn't stop them loading
+    static func installMissingDependencies(in directories: [URL], bun: URL) async {
+        for directory in directories where !missingDependencies(in: directory).isEmpty {
+            do {
+                try execute(bun.path, ["install", "--ignore-scripts"], in: directory)
+            } catch {
+                Log.extensions.error("Could not install dependencies in \(directory.path, privacy: .public): \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    static func missingDependencies(in directory: URL) -> [String] {
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent("package.json")),
+              let manifest = try? JSONDecoder().decode(DependencyManifest.self, from: data) else { return [] }
+        let modules = directory.appendingPathComponent("node_modules")
+        return (manifest.dependencies ?? [:]).keys.sorted().filter {
+            !FileManager.default.fileExists(atPath: modules.appendingPathComponent("\($0)/package.json").path)
+        }
+    }
+
+    private struct DependencyManifest: Decodable {
+        let dependencies: [String: String]?
+    }
+
     private static func installed() throws -> [(raw: String, source: PackageSource)] {
         try home.packageSources().map { ($0, try PackageSource(parsing: $0, relativeTo: home.root)) }
     }
