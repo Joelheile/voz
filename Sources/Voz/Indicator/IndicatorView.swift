@@ -78,7 +78,7 @@ struct IndicatorView: View {
 
     var body: some View {
         indicator
-            .frame(width: layout.windowFrame.width, height: layout.windowFrame.height, alignment: layout.style == .notch ? .top : .bottom)
+            .frame(width: layout.windowFrame.width, height: layout.windowFrame.height, alignment: layout.style == .floating ? .bottom : .top)
             .keyframeAnimator(initialValue: 0.0, trigger: model.shakeCount) { view, offset in
                 view.offset(x: reduceMotion ? 0 : offset)
             } keyframes: { _ in
@@ -93,7 +93,7 @@ struct IndicatorView: View {
 
     @ViewBuilder private var indicator: some View {
         switch layout.style {
-        case .notch: notch
+        case .notch, .island: notch
         case .floating: pill
         }
     }
@@ -102,8 +102,18 @@ struct IndicatorView: View {
         reduceMotion ? .opacity.animation(IndicatorMotion.reducedMotion) : .notchContent(anchor: anchor, delay: delay)
     }
 
-    private var notchWidth: CGFloat {
-        reduceMotion || model.isExpanded ? layout.panelFrame.width : layout.collapsedWidth
+    private var isOpen: Bool { reduceMotion || model.isExpanded }
+    private var surfaceWidth: CGFloat { isOpen ? layout.panelFrame.width : layout.collapsedFrame.width }
+
+    /// Sizes the black shape to the panel when open and to the notch or resting island when closed
+    private func placed(_ shape: some View) -> some View {
+        let closed = layout.collapsedFrame
+        let panel = layout.panelFrame
+        return shape
+            .padding(.top, isOpen ? 0 : panel.maxY - closed.maxY)
+            .padding(.bottom, isOpen ? 0 : closed.minY - panel.minY)
+            .frame(width: surfaceWidth)
+            .offset(x: isOpen ? 0 : closed.midX - panel.midX)
     }
 
     private var isOfferingDrop: Bool { model.state == .dropTarget && model.isExpanded }
@@ -117,10 +127,13 @@ struct IndicatorView: View {
 
     private var showsPreview: Bool { model.isExpanded && (!model.preview.isEmpty || model.state == .dropTarget) }
 
-    private var notchShape: NotchShape {
-        NotchShape(
-            topRadius: IndicatorLayout.notchFlare,
-            bottomRadius: showsPreview ? 20 : model.isExpanded ? 14 : 10
+    private var surface: IndicatorSurface {
+        IndicatorSurface(
+            notch: NotchShape(
+                topRadius: IndicatorLayout.notchFlare,
+                bottomRadius: showsPreview ? 20 : model.isExpanded ? 14 : 10
+            ),
+            floats: layout.style == .island
         )
     }
 
@@ -140,7 +153,7 @@ struct IndicatorView: View {
                     wing(alignment: .trailing, anchor: .trailing, delay: IndicatorMotion.leadingDelay) {
                         IndicatorLeading(model: model)
                     }
-                    Spacer(minLength: layout.collapsedWidth)
+                    Spacer(minLength: layout.collapsedFrame.width)
                     wing(alignment: .leading, anchor: .leading, delay: IndicatorMotion.trailingDelay) {
                         IndicatorTrailing(model: model, style: layout.style)
                     }
@@ -148,37 +161,36 @@ struct IndicatorView: View {
                 .frame(height: layout.panelFrame.height)
                 if showsPreview {
                     preview
-                        .padding(.horizontal, notchShape.topRadius + 14)
+                        .padding(.horizontal, layout.wingInset + 14)
                         .padding(.top, 2)
                         .padding(.bottom, 14)
                         .transition(transition(anchor: .top, delay: 0))
                 }
             }
             .frame(width: layout.panelFrame.width)
-            .background {
-                notchShape.fill(.black).frame(width: notchWidth)
-            }
+            .background { placed(surface.fill(.black)) }
             .overlay {
                 if model.state == .dropTarget {
-                    notchShape
-                        .stroke(LinearGradient(colors: [.clear, Theme.accent], startPoint: .top, endPoint: .bottom), lineWidth: 3)
-                        .frame(width: notchWidth)
+                    placed(surface.stroke(LinearGradient(colors: [.clear, Theme.accent], startPoint: .top, endPoint: .bottom), lineWidth: 3))
                         .animation(IndicatorMotion.glow) { $0.opacity(dropGlow.rim) }
                         .transition(glowExit)
                 }
             }
-            .mask { notchShape.frame(width: notchWidth) }
+            .mask { placed(surface) }
             .background {
                 if model.state == .dropTarget {
-                    notchShape.fill(.black).frame(width: notchWidth)
+                    placed(surface.fill(.black))
                         .animation(IndicatorMotion.glow) { $0.dropGlow(dropGlow) }
                         .transition(glowExit)
                 }
             }
-            Rectangle()
-                .fill(.black)
-                .frame(width: max(notchWidth - 2 * notchShape.topRadius, 0), height: 1)
+            if layout.style == .notch {
+                Rectangle()
+                    .fill(.black)
+                    .frame(width: max(surfaceWidth - 2 * IndicatorLayout.notchFlare, 0), height: 1)
+            }
         }
+        .padding(.top, layout.topInset)
         .opacity(reduceMotion && !model.isExpanded ? 0 : 1)
         .animation(animation, value: model.isExpanded)
         .animation(previewAnimation, value: model.preview)
@@ -259,7 +271,7 @@ struct IndicatorView: View {
         @ViewBuilder content: () -> Content
     ) -> some View {
         revealed(anchor: anchor, delay: delay, content: content)
-        .frame(width: IndicatorLayout.sideWidth - notchShape.topRadius)
+        .frame(width: IndicatorLayout.sideWidth - layout.wingInset)
         .frame(width: IndicatorLayout.sideWidth, alignment: alignment)
     }
 }

@@ -10,9 +10,9 @@ struct FeedbackPage: View {
     @ObservedObject var settings: AppSettings
     let toast: (String) -> Void
     let back: () -> Void
-    @State private var message = ""
-    @State private var email = ""
-    @State private var delivery = Delivery.editing
+    @ViewState private var message = ""
+    @ViewState private var email = ""
+    @ViewState private var delivery = Delivery.editing
     @FocusState private var messageFocused: Bool
 
     private var feedback: Feedback { Feedback(message: message, email: email, speechModel: settings.speechModel) }

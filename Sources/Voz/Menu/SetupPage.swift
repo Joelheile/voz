@@ -8,7 +8,7 @@ struct SetupPage: View {
     let status: PopoverStatus
     let retryModel: () -> Void
     let finish: () -> Void
-    @State private var forward = true
+    @ViewState private var forward = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -252,7 +252,7 @@ private struct TryStep: View {
     let retryModel: () -> Void
     @Binding var triedDictation: Bool
     @StateObject private var capture: HotkeyCapture
-    @State private var startedWith: TranscriptRecord.ID?
+    @ViewState private var startedWith: TranscriptRecord.ID?
 
     init(settings: AppSettings, history: HistoryModel, status: PopoverStatus, retryModel: @escaping () -> Void, tried: Binding<Bool>) {
         self.settings = settings

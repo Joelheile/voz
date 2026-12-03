@@ -4,8 +4,8 @@ struct InsightsPage: View {
     @ObservedObject var model: StatsModel
     @ObservedObject var settings: AppSettings
     let back: () -> Void
-    @State private var period = StatsPeriod.week
-    @State private var revealed = false
+    @ViewState private var period = StatsPeriod.week
+    @ViewState private var revealed = false
 
     private var stats: PeriodStats { model.stats[period] }
     private var loaded: Bool { !model.stats.days.isEmpty }
@@ -42,7 +42,7 @@ private extension Animation {
 private struct TodayHero: View {
     let stats: UsageStats
     let revealed: Bool
-    @State private var hovered: WordBucket?
+    @ViewState private var hovered: WordBucket?
 
     private var today: PeriodStats { stats[.day] }
     private var dictatedToday: Bool { today.words > 0 }

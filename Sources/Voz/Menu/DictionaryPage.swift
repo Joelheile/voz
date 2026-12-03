@@ -98,7 +98,7 @@ private struct SuggestionBadge: View {
     let word: String
     let add: () -> Void
     let dismiss: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -137,7 +137,7 @@ private struct WordChip: View {
     let heard: [String]
     let word: String
     let remove: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         Button(action: remove) {

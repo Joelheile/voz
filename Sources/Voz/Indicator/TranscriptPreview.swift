@@ -6,8 +6,8 @@ struct TranscriptPreview: View {
     static let fadeHeight: CGFloat = 32
 
     let text: String
-    @State private var textHeight: CGFloat = 0
-    @State private var isAtTop = true
+    @ViewState private var textHeight: CGFloat = 0
+    @ViewState private var isAtTop = true
 
     private var maxHeight: CGFloat { CGFloat(Self.maxLines) * Self.lineHeight }
     private var fadesTop: Bool { textHeight > maxHeight && !isAtTop }

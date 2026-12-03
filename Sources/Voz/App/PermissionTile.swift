@@ -102,7 +102,7 @@ struct PermissionTileView: View {
         }
         .padding(12)
         .fixedSize()
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+        .glassSurface(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
     }
 }
 

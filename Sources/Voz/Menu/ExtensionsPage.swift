@@ -34,7 +34,7 @@ private struct ExtensionList: View {
     let toast: (String) -> Void
     let back: () -> Void
     @FocusState private var searchFocused: Bool
-    @State private var copiedPrompt = false
+    @ViewState private var copiedPrompt = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -182,7 +182,7 @@ private struct ExtensionRow<Trailing: View>: View {
     var readsScreen = false
     let open: () -> Void
     @ViewBuilder var trailing: Trailing
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -288,7 +288,7 @@ private struct ListingDetail: View {
 
     let listing: PackageListing
     @ObservedObject var model: ExtensionsModel
-    @State private var showsTrust = false
+    @ViewState private var showsTrust = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -564,7 +564,7 @@ private struct SettingControl: View {
     let field: SettingField
     let value: SettingValue
     let save: (SettingValue) -> Void
-    @State private var text = ""
+    @ViewState private var text = ""
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -641,8 +641,8 @@ private struct SettingControl: View {
 struct ExtensionListGroup: View {
     let list: SettingsList
     @ObservedObject var catalog: ExtensionCatalog
-    @State private var items: [SettingsListItem]?
-    @State private var error: String?
+    @ViewState private var items: [SettingsListItem]?
+    @ViewState private var error: String?
 
     var body: some View {
         PanelGroup(title: list.title) {
