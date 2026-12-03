@@ -10,7 +10,7 @@ struct SearchPage: View {
     @ObservedObject var vocabulary: VocabularyModel
     @ObservedObject var extensions: ExtensionsModel
     @FocusState private var fieldFocused: Bool
-    @State private var selectedID: AppSearchItem.ID?
+    @ViewState private var selectedID: AppSearchItem.ID?
 
     private var results: [AppSearchItem] {
         AppSearch.results(

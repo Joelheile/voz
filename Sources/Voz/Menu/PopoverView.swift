@@ -109,8 +109,8 @@ private struct HomePage: View {
     @ObservedObject var extensions: ExtensionsModel
     @ObservedObject var updater: Updater
     @FocusState private var searchFocused: Bool
-    @State private var selectedID: UUID?
-    @State private var usage: UsageStats?
+    @ViewState private var selectedID: UUID?
+    @ViewState private var usage: UsageStats?
 
     private var milestone: Milestone? { usage.flatMap { Milestone.unseen(in: $0, seen: settings.milestonesSeen) } }
     private var starPromptWords: Int? {
@@ -510,7 +510,7 @@ private struct TranscriptRow: View {
 private struct CopyPartButton: View {
     let name: String
     let action: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     private let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
 
@@ -533,7 +533,7 @@ private struct CopyPartButton: View {
 
 private struct RecordingMark: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dimmed = false
+    @ViewState private var dimmed = false
 
     var body: some View {
         Icon(.circleDot, size: 14)
@@ -548,7 +548,7 @@ private struct IndeterminateBar: View {
     private static let segment: CGFloat = 0.3
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var sweeping = false
+    @ViewState private var sweeping = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -607,7 +607,7 @@ private struct StarCard: View {
 private struct MilestoneBadge: View {
     let milestone: Milestone
     let open: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         Button(action: open) {
@@ -665,7 +665,7 @@ private struct NavButton: View {
     let help: String
     var badge = false
     let action: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         Button(action: action) {

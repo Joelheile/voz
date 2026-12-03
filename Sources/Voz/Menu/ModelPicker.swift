@@ -17,7 +17,7 @@ struct ModelPicker<Footer: View>: View {
     var tile: IconTile?
     /// Shown under the options while the picker is open
     @ViewBuilder var footer: Footer
-    @State private var expanded = false
+    @ViewState private var expanded = false
     @Namespace private var highlight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -92,7 +92,7 @@ struct ModelOptionRow: View {
     let selected: Bool
     let highlight: Namespace.ID
     let select: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         Button(action: select) {

@@ -25,5 +25,9 @@ BUILD_FLAGS+=(--scratch-path "$SCRATCH")
 
 swift build --build-tests "${BUILD_FLAGS[@]}"
 mkdir -p build
-swiftc -F "$FRAMEWORKS" -Xlinker -rpath -Xlinker "$FRAMEWORKS" scripts/test-host/main.swift -o build/test-host
-build/test-host "$SCRATCH/$CONFIGURATION/vozPackageTests.xctest/Contents/MacOS/vozPackageTests"
+swiftc -F "$FRAMEWORKS" -Xlinker -rpath -Xlinker "$FRAMEWORKS" \
+    -Xlinker -rpath -Xlinker "${FRAMEWORKS%/Frameworks}/usr/lib" scripts/test-host/main.swift -o build/test-host
+# SwiftPM's swiftbuild backend, the default since Swift 6.4, names the bundle after the test target.
+BUNDLE=$SCRATCH/$CONFIGURATION/vozPackageTests.xctest/Contents/MacOS/vozPackageTests
+[[ -e "$BUNDLE" ]] || BUNDLE=$SCRATCH/$CONFIGURATION/VozTests.xctest/Contents/MacOS/VozTests
+build/test-host "$BUNDLE"

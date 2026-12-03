@@ -5,7 +5,7 @@ struct SettingsPage: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var catalog: ExtensionCatalog
     @StateObject private var capture: HotkeyCapture
-    @State private var access: PermissionSnapshot?
+    @ViewState private var access: PermissionSnapshot?
 
     private var allGranted: Bool {
         guard let access else { return true }

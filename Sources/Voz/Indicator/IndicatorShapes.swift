@@ -38,7 +38,7 @@ struct LevelBars: View {
 }
 
 struct ProgressDots: View {
-    @State private var phase = false
+    @ViewState private var phase = false
 
     var body: some View {
         HStack(spacing: 4) {
@@ -63,7 +63,7 @@ struct ResultSymbol: View {
     let icon: LucideIconName
     let color: Color
     let effect: Effect
-    @State private var arrived = false
+    @ViewState private var arrived = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let size: CGFloat = 15

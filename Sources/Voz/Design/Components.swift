@@ -66,7 +66,7 @@ private struct PillBody: View {
     let kind: PillKind
     let size: PillSize
     let isEnabled: Bool
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: size == .small ? 7 : Theme.Radius.control, style: .continuous)
@@ -129,7 +129,7 @@ struct IconButton: View {
     var size: CGFloat = 15
     var strokeWidth: CGFloat = 1.25
     let action: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         Button(action: action) {
@@ -368,7 +368,7 @@ struct ActionRow<Trailing: View>: View {
     var tile: IconTile?
     let action: () -> Void
     @ViewBuilder var trailing: (Bool) -> Trailing
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         Button(action: action) {
@@ -398,7 +398,7 @@ extension ActionRow where Trailing == EmptyView {
 struct CappedScrollView<Content: View>: View {
     let maxHeight: CGFloat
     @ViewBuilder var content: Content
-    @State private var contentHeight: CGFloat = 0
+    @ViewState private var contentHeight: CGFloat = 0
 
     var body: some View {
         ScrollView {

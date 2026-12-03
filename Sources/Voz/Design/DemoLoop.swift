@@ -24,7 +24,7 @@ struct DemoLoop<Content: View>: View {
     let duration: Double
     let rest: Double
     @ViewBuilder let content: (Double) -> Content
-    @State private var start = Date()
+    @ViewState private var start = Date()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {

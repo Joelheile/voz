@@ -7,7 +7,7 @@ struct StarButton: View {
     let title: String
     var kind = PillKind.quiet
     var starred: () -> Void = {}
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         Button {
