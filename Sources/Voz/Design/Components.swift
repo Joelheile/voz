@@ -153,6 +153,11 @@ extension View {
             .background(Theme.selected, in: RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous))
     }
 
+    func glassSurface(_ shape: some Shape) -> some View {
+        background(Theme.surface.opacity(0.72), in: shape)
+            .glassEffect(.regular, in: shape)
+    }
+
     func groupCard(padding: CGFloat = 12) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)

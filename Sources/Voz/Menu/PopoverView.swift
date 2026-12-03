@@ -26,7 +26,7 @@ struct PopoverView: View {
             .padding(Theme.Spacing.item)
             .frame(width: Self.width)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+            .glassSurface(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous).strokeBorder(Theme.hairline))
             .toggleStyle(.accentSwitch)
             .fixedSize(horizontal: false, vertical: true)

@@ -254,7 +254,7 @@ struct NoteView: View {
         }
         .padding(.top, model.tucked)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .glassEffect(.regular, in: shape)
+        .glassSurface(shape)
         .contentShape(shape)
         .onHover(perform: onHover)
         .animation(reduceMotion ? Theme.Motion.section : NoteMotion.resize, value: model.expanded)
