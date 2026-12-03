@@ -458,7 +458,7 @@ final class ExtensionService {
             },
             transcribeFile: { [weak self] params in
                 guard let self else { throw CancellationError() }
-                return try await self.transcribe(params)
+                return try await self.transcribeFile(params.path, speakers: params.speakers)
             },
             startLive: { [weak self] params, onTranscript in
                 guard let self else { throw CancellationError() }
@@ -549,15 +549,15 @@ final class ExtensionService {
         for id in cancelled { Task { _ = await host.cancelBusy(id, timeout: Self.pingTimeout) } }
     }
 
-    private func transcribe(_ params: TranscribeFileParams) async throws -> FileTranscript {
+    func transcribeFile(_ path: String, speakers: Bool) async throws -> FileTranscript {
         let progress: @Sendable (Double) -> Void = { fraction in
             Task { @MainActor [weak self] in self?.onFileProgress(fraction) }
         }
         let transcribe = { [fileTranscriber, model = settings.localSpeechModel, includesText = settings.logIncludesText] in
             let started = ContinuousClock.now
-            var fields: [String: Any] = ["model": model.rawValue, "speakers_requested": params.speakers]
+            var fields: [String: Any] = ["model": model.rawValue, "speakers_requested": speakers]
             do {
-                let transcript = try await fileTranscriber.transcribe(URL(fileURLWithPath: params.path), model: model, speakers: params.speakers, progress: progress)
+                let transcript = try await fileTranscriber.transcribe(URL(fileURLWithPath: path), model: model, speakers: speakers, progress: progress)
                 fields.merge(["outcome": "transcribed", "audio_s": transcript.seconds, "speakers": transcript.speakers, "ms": (ContinuousClock.now - started).wholeMilliseconds]) { $1 }
                 if includesText { fields["text"] = transcript.text }
                 DebugLog.shared.write("file", fields)

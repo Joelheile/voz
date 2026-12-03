@@ -75,6 +75,11 @@ dictate "The meeting starts early tomorrow morning."
 last=$("$VOZ" last --json 2>&1) && [[ "$(field text <<<"$last" | words)" == "$(words <<<"The meeting starts early tomorrow morning.")" ]] \
     && pass "history saved the last dictation" || fail "history: $last"
 
+memo=$(mktemp -d)/memo.m4a
+say -o "$memo" --file-format=m4af "Remember to call the dentist on Monday."
+output=$("$VOZ" transcribe "$memo" --json 2>&1) && [[ "$(field text <<<"$output" | words)" == "$(words <<<"Remember to call the dentist on Monday.")" ]] \
+    && pass "transcribe reads an audio file" || fail "transcribe: $output"
+
 "$VOZ" dictation start >/dev/null
 sleep 1
 "$VOZ" dictation stop --print >/dev/null 2>&1

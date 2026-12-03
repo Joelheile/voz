@@ -35,6 +35,9 @@ final class TextCleaner {
         self.budget = budget
     }
 
+    /// Why the on-device model can't clean text right now, or nil when it can
+    var unavailableReason: String? { model.availabilityDescription }
+
     func prewarm(_ setup: CleanupSetup) {
         if let reason = model.availabilityDescription {
             Log.app.notice("Cleanup model unavailable, inserting raw text: \(reason)")

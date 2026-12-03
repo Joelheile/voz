@@ -47,6 +47,24 @@ struct FileTranscriptRulesTests {
         #expect(fixed.turns.map(\.text) == ["Ask Claude Code.", "Claude Code agrees with OpenAI."])
         #expect(fixed.turns.map(\.start) == [0, 2])
     }
+
+    @Test func cleansEachTurnOnItsOwnAndRebuildsTheText() async {
+        let transcript = FileTranscript(
+            text: "um hi anna uh hi tom",
+            seconds: 4,
+            speakers: 2,
+            turns: [SpeakerTurn(speaker: 1, start: 0, end: 1, text: "um hi anna"), SpeakerTurn(speaker: 2, start: 2, end: 3, text: "uh hi tom")]
+        )
+        var seen: [String] = []
+        let cleaned = await transcript.cleaned { text in
+            seen.append(text)
+            return text.split(separator: " ").dropFirst().joined(separator: " ").capitalized + "."
+        }
+        #expect(seen == ["um hi anna", "uh hi tom"])
+        #expect(cleaned.turns.map(\.text) == ["Hi Anna.", "Hi Tom."])
+        #expect(cleaned.text == "Hi Anna. Hi Tom.")
+        #expect(cleaned.turns.map(\.speaker) == [1, 2])
+    }
 }
 
 struct MediaFileTests {

@@ -13,6 +13,42 @@ struct ControlCommandsTests {
         #expect(reply.stdout.range(of: "invoice paid")!.lowerBound < reply.stdout.range(of: "send the invoice")!.lowerBound)
     }
 
+    @Test func transcribeLabelsSpeakersOnlyWhenThereAreSeveral() async throws {
+        let turns = [SpeakerTurn(speaker: 1, start: 0, end: 1, text: "Hi Anna."), SpeakerTurn(speaker: 2, start: 1, end: 2, text: "Hi Tom.")]
+        var requests: [(path: String, speakers: Bool, cleanup: CleanupMode?)] = []
+        let (commands, _) = try makeControlCommands { path, speakers, cleanup in
+            requests.append((path, speakers, cleanup))
+            return speakers
+                ? FileTranscript(text: "Hi Anna. Hi Tom.", seconds: 2, speakers: 2, turns: turns)
+                : FileTranscript(text: "Hi Anna. Hi Tom.", seconds: 2, speakers: 1, turns: [])
+        }
+        let center = ControlCenter(commands: commands.all)
+        let file = "/etc/hosts"
+
+        let plain = await center.handle(["transcribe", file], json: false)
+        #expect(plain.exit == 0)
+        #expect(plain.stdout == "Hi Anna. Hi Tom.\n")
+
+        let split = await center.handle(["transcribe", file, "--speakers"], json: false)
+        #expect(split.stdout.contains("Speaker 1: Hi Anna.\n\nSpeaker 2: Hi Tom."))
+        #expect(requests.map(\.speakers) == [false, true])
+        #expect(requests.allSatisfy { $0.path == file })
+
+        let json = await center.handle(["transcribe", file, "--speakers", "--cleanup", "heavy"], json: true)
+        #expect(json.stdout.contains("\"speakers\" : 2"))
+        #expect(requests.map(\.cleanup) == [nil, nil, .heavy])
+
+        #expect(await center.handle(["transcribe", file, "--cleanup", "medium"], json: false).exit == 2)
+    }
+
+    @Test func transcribeNeedsAFullPathAndSpeech() async throws {
+        let (commands, _) = try makeControlCommands { _, _, _ in FileTranscript(text: "", seconds: 3, speakers: 0, turns: []) }
+        let center = ControlCenter(commands: commands.all)
+        #expect(await center.handle(["transcribe", "memo.m4a"], json: false).exit == 2)
+        #expect(await center.handle(["transcribe", "/no/such/memo.m4a"], json: false).exit == 1)
+        #expect(await center.handle(["transcribe", "/etc/hosts"], json: false).exit == 4)
+    }
+
     @Test func draftsShowWhatYouDidWithEachInsertByExtension() async throws {
         let (commands, _) = try makeControlCommands()
         let drafts = commands.history.drafts
