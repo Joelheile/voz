@@ -29,7 +29,7 @@ struct SetupPage: View {
         case .access: AccessStep(model: model)
         case .languages: LanguagesStep(settings: settings)
         case .model: ModelStep(settings: settings)
-        case .extras: ExtrasStep(settings: settings, extensions: extensions)
+        case .extras: ExtrasStep(extensions: extensions)
         case .tryIt: TryStep(settings: settings, history: history, status: status, retryModel: retryModel, tried: $model.triedDictation)
         }
     }
@@ -158,11 +158,10 @@ private struct ModelStep: View {
     }
 }
 
-/// Optional choices people otherwise find only later: keeping dictations on the clipboard, and a few popular extensions
+/// A few popular extensions people otherwise find only later
 private struct ExtrasStep: View {
     private static let suggestionCount = 3
 
-    @ObservedObject var settings: AppSettings
     @ObservedObject var extensions: ExtensionsModel
 
     /// Stays the same while you install, so a row you added doesn't jump away
@@ -170,23 +169,9 @@ private struct ExtrasStep: View {
         Array(extensions.listings.ordered(by: .popular).prefix(Self.suggestionCount))
     }
 
-    /// Turning copying off while Voz only copies would deliver nothing, so it types again
-    private var copies: Binding<Bool> {
-        Binding { settings.copyToClipboard } set: { copies in
-            settings.copyToClipboard = copies
-            if !copies { settings.insertIntoApp = true }
-        }
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            StepHeader(title: "Add extras", detail: "All optional. Change them later in Settings and Extensions.")
-            PanelGroup {
-                PanelRow(title: "Copy to clipboard", detail: "Paste your last dictation again with ⌘V", tile: IconTile(.clipboard, Color(nsColor: .systemOrange))) {
-                    Toggle("Copy to clipboard", isOn: copies).labelsHidden()
-                }
-            }
-            .controlSize(.small)
+            StepHeader(title: "Add extras", detail: "All optional. Find more later in Extensions.")
             if !suggestions.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     PanelGroup(title: "Popular extensions") {

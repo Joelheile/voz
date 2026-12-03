@@ -34,7 +34,7 @@ pass() { echo "ok   $1"; }
 words() { tr '[:upper:]' '[:lower:]' | tr -cd '[:alnum:] \n' | tr -s ' '; }
 field() { python3 -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
 
-for setting in "microphone $DEVICE_UID" "insertIntoApp off" "copyToClipboard off" "soundCues off" "muteWhileRecording off" "livePreview off" "cleanup off"; do
+for setting in "microphone $DEVICE_UID" "insertIntoApp off" "soundCues off" "muteWhileRecording off" "livePreview off" "cleanup off"; do
     # shellcheck disable=SC2086
     "$VOZ" settings $setting >/dev/null || fail "could not set $setting"
 done

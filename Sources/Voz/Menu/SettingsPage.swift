@@ -57,9 +57,8 @@ struct SettingsPage: View {
                 TabBar(tabs: TalkMode.allCases, selection: settings.talkMode)
                     .frame(width: TalkMode.barWidth)
             }
-            PanelRow(title: "Output", tile: IconTile(.type, Color(nsColor: .systemOrange))) {
-                TabBar(tabs: OutputMode.allCases, selection: settings.outputMode)
-                    .frame(width: 156)
+            PanelRow(title: "Paste automatically", detail: "Dictations always go to the clipboard too", tile: IconTile(.type, Color(nsColor: .systemOrange))) {
+                Toggle("Paste automatically", isOn: $settings.insertIntoApp).labelsHidden()
             }
             PanelRow(title: "Quick send", detail: "Return while talking sends the text", tile: IconTile(.send, Color(nsColor: .systemGreen))) {
                 Toggle("Quick send", isOn: $settings.quickSend).labelsHidden()
@@ -145,33 +144,9 @@ enum TalkMode: String, CaseIterable {
     static let barWidth: CGFloat = 176
 }
 
-enum OutputMode: String, CaseIterable {
-    case type = "Type"
-    case copy = "Copy"
-    case both = "Both"
-
-    init(pastes: Bool, copies: Bool) {
-        switch (pastes, copies) {
-        case (true, true): self = .both
-        case (true, false): self = .type
-        case (false, _): self = .copy
-        }
-    }
-
-    var pastes: Bool { self != .copy }
-    var copies: Bool { self != .type }
-}
-
 extension AppSettings {
     var talkMode: Binding<TalkMode> {
         Binding { self.holdToTalk ? .hold : .tap } set: { self.holdToTalk = $0 == .hold }
-    }
-
-    var outputMode: Binding<OutputMode> {
-        Binding { OutputMode(pastes: self.insertIntoApp, copies: self.copyToClipboard) } set: {
-            self.insertIntoApp = $0.pastes
-            self.copyToClipboard = $0.copies
-        }
     }
 }
 

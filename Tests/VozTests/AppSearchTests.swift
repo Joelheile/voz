@@ -15,7 +15,7 @@ import Testing
     @Test func aSettingIsFoundByTheWordYouThinkOf() {
         #expect(results("hotkey").first?.title == "Shortcut")
         #expect(results("hotkey").first?.target == .page(.settings))
-        #expect(results("clipboard").first?.title == "Output")
+        #expect(results("clipboard").first?.title == "Paste automatically")
     }
 
     @Test func allTermsHaveToMatch() {
