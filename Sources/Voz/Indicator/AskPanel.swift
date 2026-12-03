@@ -117,7 +117,7 @@ struct AskView: View {
             if model.fields.isEmpty, model.buttons.count > 1 { prompt } else { form }
         }
         .frame(width: AskController.width)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+        .glassSurface(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
         .onAppear { if isSingleText { focused = model.fields[0].id } }
     }
 

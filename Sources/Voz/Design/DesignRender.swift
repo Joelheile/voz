@@ -53,30 +53,28 @@ enum DesignRender {
             fixture.sources.vocabulary.draft = ""
             try write(PermissionTileView(close: {}), to: outputDirectory, name: "permission-tile-\(suffix)", appearance: appearance)
             for (title, settled, latest) in previewTexts {
-                for (style, hasNotch) in [("notch", true), ("floating", false)] {
+                for style in IndicatorLayout.Style.allCases {
                     let model = IndicatorModel()
                     model.isExpanded = true
                     model.preview = settled + latest
                     try write(
-                        IndicatorView(model: model, layout: previewLayout(hasNotch: hasNotch))
-                            .environment(\.colorScheme, hasNotch || name == .darkAqua ? .dark : .light),
+                        indicator(model, style: style, dark: name == .darkAqua),
                         to: outputDirectory,
-                        name: "live-preview-\(style)-\(title)-\(suffix)",
+                        name: "live-preview-\(style.rawValue)-\(title)-\(suffix)",
                         appearance: appearance
                     )
                 }
             }
             for (title, state, targeted) in indicatorStates {
-                for (style, hasNotch) in [("notch", true), ("floating", false)] {
+                for style in IndicatorLayout.Style.allCases {
                     let model = IndicatorModel()
                     model.isExpanded = true
                     model.state = state
                     model.isDropTargeted = targeted
                     try write(
-                        IndicatorView(model: model, layout: previewLayout(hasNotch: hasNotch))
-                            .environment(\.colorScheme, hasNotch || name == .darkAqua ? .dark : .light),
+                        indicator(model, style: style, dark: name == .darkAqua),
                         to: outputDirectory,
-                        name: "indicator-\(style)-\(title)-\(suffix)",
+                        name: "indicator-\(style.rawValue)-\(title)-\(suffix)",
                         appearance: appearance
                     )
                 }
@@ -85,13 +83,13 @@ enum DesignRender {
             invited.state = .dropTarget
             invited.isInvitingDrop = true
             try write(
-                IndicatorView(model: invited, layout: previewLayout(hasNotch: true)).environment(\.colorScheme, .dark),
+                indicator(invited, style: .notch, dark: true),
                 to: outputDirectory,
                 name: "indicator-notch-drop-invite-\(suffix)",
                 appearance: appearance
             )
             for (title, progress, hovering) in fileProgressStates {
-                for (style, hasNotch) in [("notch", true), ("floating", false)] {
+                for style in IndicatorLayout.Style.allCases {
                     let model = IndicatorModel()
                     model.isExpanded = true
                     model.state = .transcribing
@@ -99,10 +97,9 @@ enum DesignRender {
                     model.progress = progress
                     model.isHovering = hovering
                     try write(
-                        IndicatorView(model: model, layout: previewLayout(hasNotch: hasNotch))
-                            .environment(\.colorScheme, hasNotch || name == .darkAqua ? .dark : .light),
+                        indicator(model, style: style, dark: name == .darkAqua),
                         to: outputDirectory,
-                        name: "indicator-\(style)-\(title)-\(suffix)",
+                        name: "indicator-\(style.rawValue)-\(title)-\(suffix)",
                         appearance: appearance
                     )
                 }
@@ -150,12 +147,11 @@ enum DesignRender {
                 for (index, level) in [0.2, 0.6, 0.4, 0.8, 0.3, 0.7, 0.5].enumerated() {
                     model.levels.append(Float(level), at: Date.now.timeIntervalSinceReferenceDate - Double(7 - index) * 0.08)
                 }
-                for (style, hasNotch) in [("notch", true), ("floating", false)] {
+                for style in IndicatorLayout.Style.allCases {
                     try write(
-                        IndicatorView(model: model, layout: previewLayout(hasNotch: hasNotch))
-                            .environment(\.colorScheme, hasNotch || name == .darkAqua ? .dark : .light),
+                        indicator(model, style: style, dark: name == .darkAqua),
                         to: outputDirectory,
-                        name: "indicator-\(style)-meeting-\(title)-\(suffix)",
+                        name: "indicator-\(style.rawValue)-meeting-\(title)-\(suffix)",
                         appearance: appearance
                     )
                 }
@@ -242,13 +238,24 @@ enum DesignRender {
         ("file-cancel", 0.42, true),
     ]
 
-    private static func previewLayout(hasNotch: Bool) -> IndicatorLayout {
-        IndicatorLayout.make(screen: ScreenMetrics(
-            frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
-            safeAreaTop: hasNotch ? 32 : 0,
-            leftAreaWidth: hasNotch ? 662 : nil,
-            rightAreaWidth: hasNotch ? 662 : nil,
-            visibleMinY: 0
+    private static func indicator(_ model: IndicatorModel, style: IndicatorLayout.Style, dark: Bool) -> some View {
+        let layout = previewLayout(style)
+        return IndicatorView(model: model, layout: layout)
+            .overlay(alignment: .top) {
+                if style == .island { SystemIslandStandIn(layout: layout, usesMicrophone: model.state == .recording || model.state == .activity) }
+            }
+            .environment(\.colorScheme, style != .floating || dark ? .dark : .light)
+    }
+
+    private static func previewLayout(_ style: IndicatorLayout.Style) -> IndicatorLayout {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let cutout: (top: CGFloat, side: CGFloat?) = switch style {
+        case .notch: (32, 662)
+        case .island: (40, 727)
+        case .floating: (0, nil)
+        }
+        return IndicatorLayout.make(screen: ScreenMetrics(
+            frame: screen, safeAreaTop: cutout.top, leftAreaWidth: cutout.side, rightAreaWidth: cutout.side, visibleMinY: 0
         ))
     }
 
@@ -430,5 +437,32 @@ private final class Fixture {
             appName: app.name,
             fillerWordsRemoved: text.count % 4
         )
+    }
+}
+
+/// Draws the island macOS shows above the indicator on the 2026 MacBook Pro, so renders show what it covers
+private struct SystemIslandStandIn: View {
+    let layout: IndicatorLayout
+    let usesMicrophone: Bool
+
+    var body: some View {
+        let camera = layout.collapsedFrame
+        let leading = usesMicrophone ? IndicatorLayout.islandSpreadLeading : 0
+        let trailing = usesMicrophone ? IndicatorLayout.islandSpreadTrailing : 0
+        Capsule()
+            .fill(.black)
+            .overlay { if usesMicrophone { Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1) } }
+            .overlay(alignment: .trailing) {
+                if usesMicrophone {
+                    HStack(spacing: 9) {
+                        Circle().frame(width: 5, height: 5)
+                        Icon(.mic, size: 14, strokeWidth: 2)
+                    }
+                    .foregroundStyle(.orange)
+                    .padding(.trailing, 13)
+                }
+            }
+            .frame(width: camera.width + leading + trailing, height: camera.height + (usesMicrophone ? 4 : 1))
+            .offset(x: camera.midX - layout.panelFrame.midX + (trailing - leading) / 2, y: usesMicrophone ? 5 : 8)
     }
 }

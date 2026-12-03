@@ -41,7 +41,7 @@ struct DayControl: View {
 /// One month with room for six weeks, so moving between months doesn't resize the panel. Only days you dictated on can be picked.
 struct DayCalendar: View {
     @ObservedObject var history: HistoryModel
-    @State private var month: Date
+    @ViewState private var month: Date
 
     private let calendar = Calendar.current
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
@@ -114,7 +114,7 @@ private struct DayCell: View {
     let isSelected: Bool
     let isToday: Bool
     let action: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     private var ink: Color {
         if isSelected { return .white }

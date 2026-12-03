@@ -5,7 +5,7 @@ struct PrivacyPage: View {
 
     @ObservedObject var settings: AppSettings
     let back: () -> Void
-    @State private var copiedLog = false
+    @ViewState private var copiedLog = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {

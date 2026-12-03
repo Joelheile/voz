@@ -118,7 +118,7 @@ struct NoticeView: View {
         .padding(.leading, 12)
         .padding(.trailing, Self.buttonInset)
         .frame(height: Self.height)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
+        .glassSurface(RoundedRectangle(cornerRadius: Theme.Radius.panel, style: .continuous))
         .onHover(perform: onHover)
         .scaleEffect(reduceMotion || visibility.isShown ? 1 : 0.96, anchor: .top)
         .opacity(visibility.isShown ? 1 : 0)

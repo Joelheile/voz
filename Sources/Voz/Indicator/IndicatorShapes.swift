@@ -38,7 +38,7 @@ struct LevelBars: View {
 }
 
 struct ProgressDots: View {
-    @State private var phase = false
+    @ViewState private var phase = false
 
     var body: some View {
         HStack(spacing: 4) {
@@ -63,7 +63,7 @@ struct ResultSymbol: View {
     let icon: LucideIconName
     let color: Color
     let effect: Effect
-    @State private var arrived = false
+    @ViewState private var arrived = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let size: CGFloat = 15
@@ -131,6 +131,21 @@ struct NotchShape: Shape {
     }
 }
 
+/// The black shape behind the indicator: it hangs from the screen edge on a notch and floats as a capsule around an island
+struct IndicatorSurface: Shape {
+    var notch: NotchShape
+    let floats: Bool
+
+    var animatableData: NotchShape.AnimatableData {
+        get { notch.animatableData }
+        set { notch.animatableData = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        floats ? RoundedRectangle(cornerRadius: IndicatorLayout.islandRadius).path(in: rect) : notch.path(in: rect)
+    }
+}
+
 extension View {
     func hud(_ shape: some InsettableShape) -> some View {
         background { VisualEffectBackground() }
@@ -161,7 +176,7 @@ struct FileProgress: View {
             ZStack {
                 if let progress = model.progress {
                     switch style {
-                    case .notch: ProgressRing(progress: progress, showsCancel: model.isHovering)
+                    case .notch, .island: ProgressRing(progress: progress, showsCancel: model.isHovering)
                     case .floating: ProgressBar(progress: progress, showsCancel: model.isHovering)
                     }
                 } else {
@@ -169,7 +184,7 @@ struct FileProgress: View {
                     CancelMark().opacity(model.isHovering ? 1 : 0)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: style == .notch ? .leading : .trailing)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: style == .floating ? .trailing : .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.pressable(0.92))

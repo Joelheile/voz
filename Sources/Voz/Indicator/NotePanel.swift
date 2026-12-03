@@ -119,13 +119,13 @@ final class NoteController {
     private func place(animated: Bool) {
         guard let panel, let screen = ScreenResolver.targetScreen() else { return }
         let layout = IndicatorLayout.make(screen: ScreenResolver.metrics(for: screen))
-        let underNotch = layout.style == .notch
+        let underNotch = layout.style != .floating
         model.tucked = underNotch ? Theme.Radius.panel : 0
         panel.appearance = underNotch ? NSAppearance(named: .darkAqua) : nil
         let top = underNotch ? layout.panelFrame.minY + model.tucked : screen.visibleFrame.maxY - Self.gapBelowMenuBar
-        let width = underNotch ? layout.panelFrame.width - 2 * (IndicatorLayout.notchFlare + Self.notchInset) : Self.width
+        let width = underNotch ? layout.panelFrame.width - 2 * (layout.wingInset + Self.notchInset) : Self.width
         let height = (model.expanded ? Self.expandedHeight : Self.compactHeight) + model.tucked
-        let frame = NSRect(x: screen.frame.midX - width / 2, y: top - height, width: width, height: height)
+        let frame = NSRect(x: (underNotch ? layout.panelFrame.midX : screen.frame.midX) - width / 2, y: top - height, width: width, height: height)
         guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             return panel.setFrame(frame, display: true)
         }
@@ -254,7 +254,7 @@ struct NoteView: View {
         }
         .padding(.top, model.tucked)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .glassEffect(.regular, in: shape)
+        .glassSurface(shape)
         .contentShape(shape)
         .onHover(perform: onHover)
         .animation(reduceMotion ? Theme.Motion.section : NoteMotion.resize, value: model.expanded)

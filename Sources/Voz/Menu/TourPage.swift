@@ -34,7 +34,7 @@ enum TourStep: Int, CaseIterable {
 struct TourPage: View {
     @ObservedObject var model: PopoverModel
     @ObservedObject var settings: AppSettings
-    @State private var forward = true
+    @ViewState private var forward = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var step: TourStep { model.tourStep }

@@ -16,7 +16,7 @@ struct LanguagesPage: View {
 
 struct LanguagePicker: View {
     @Binding var selection: [SpeechLanguage]
-    @State private var showsAll: Bool
+    @ViewState private var showsAll: Bool
 
     init(selection: Binding<[SpeechLanguage]>) {
         _selection = selection
@@ -66,7 +66,7 @@ private struct LanguageRow: View {
     let language: SpeechLanguage
     let selected: Bool
     let toggle: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     var body: some View {
         Button(action: toggle) {

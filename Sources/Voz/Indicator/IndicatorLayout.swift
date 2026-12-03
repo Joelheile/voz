@@ -23,8 +23,9 @@ struct ScreenMetrics: Equatable, Sendable {
 }
 
 struct IndicatorLayout: Equatable, Sendable {
-    enum Style: Equatable, Sendable {
+    enum Style: String, CaseIterable, Sendable {
         case notch
+        case island
         case floating
     }
 
@@ -32,6 +33,17 @@ struct IndicatorLayout: Equatable, Sendable {
     static let seamOverlap: CGFloat = 1
     /// The notch shape's top corners curve outward this far on each side of its black body
     static let notchFlare: CGFloat = 6
+    /// A camera cutout narrower than this many menu bar heights is a Dynamic Island. A notch is five or more.
+    static let islandAspectLimit: CGFloat = 3
+    /// How far macOS widens its island past each side of the camera while the microphone is on, measured on the 2026 MacBook Pro
+    static let islandSpreadLeading: CGFloat = 41
+    static let islandSpreadTrailing: CGFloat = 52
+    static let islandGap: CGFloat = 8
+    static let islandTopInset: CGFloat = 4
+    static let islandWingInset: CGFloat = 12
+    static let islandRadius: CGFloat = 22
+    /// The resting island starts this share of the menu bar height below the screen edge
+    static let islandRestingTop: CGFloat = 0.2
     static let pillSize = CGSize(width: 108, height: 32)
     static let pillGap: CGFloat = 8
     static let bottomGap: CGFloat = 16
@@ -40,7 +52,10 @@ struct IndicatorLayout: Equatable, Sendable {
 
     let style: Style
     let panelFrame: CGRect
-    let collapsedWidth: CGFloat
+    /// Where the black shape rests before it opens: on the notch, or hidden behind the island
+    let collapsedFrame: CGRect
+    /// The outer edge of each wing that stays empty, because the shape curves there
+    let wingInset: CGFloat
 
     static let previewWidth: CGFloat = 320
     static let previewHeight: CGFloat = 120
@@ -49,28 +64,58 @@ struct IndicatorLayout: Equatable, Sendable {
         let width = max(panelFrame.width + 2 * Self.dropShadowRoom, Self.previewWidth + 2 * Self.shadowMargin)
         return CGRect(
             x: panelFrame.midX - width / 2,
-            y: style == .notch ? panelFrame.minY - Self.previewHeight : panelFrame.minY,
+            y: style == .floating ? panelFrame.minY : panelFrame.minY - Self.previewHeight,
             width: width,
-            height: panelFrame.height + Self.previewHeight
+            height: panelFrame.height + Self.previewHeight + topInset
         )
     }
 
+    /// The gap between the screen edge and a floating island capsule. The window covers it, so a glow isn't cut off.
+    var topInset: CGFloat { style == .island ? Self.islandTopInset : 0 }
+
     var dropSensorFrame: CGRect {
-        style == .notch ? panelFrame.insetBy(dx: Self.sideWidth, dy: 0) : panelFrame
+        style == .floating ? panelFrame : panelFrame.insetBy(dx: Self.sideWidth, dy: 0)
     }
 
     static func make(screen: ScreenMetrics) -> IndicatorLayout {
         guard let notch = screen.notchSize else { return floating(screen: screen) }
+        if notch.width < islandAspectLimit * notch.height { return island(screen: screen, camera: notch) }
         let size = CGSize(width: notch.width + 2 * sideWidth, height: notch.height)
+        let panel = CGRect(
+            x: screen.frame.midX - size.width / 2,
+            y: screen.frame.maxY - size.height,
+            width: size.width,
+            height: size.height
+        )
         return IndicatorLayout(
             style: .notch,
+            panelFrame: panel,
+            collapsedFrame: panel.insetBy(dx: sideWidth - seamOverlap, dy: 0),
+            wingInset: notchFlare
+        )
+    }
+
+    /// A capsule in the menu bar that wraps the island, with a wing on each side of the width macOS grows it to
+    private static func island(screen: ScreenMetrics, camera: CGSize) -> IndicatorLayout {
+        let cameraMinX = screen.frame.midX - camera.width / 2
+        let minX = cameraMinX - islandSpreadLeading - islandGap - sideWidth
+        let maxX = cameraMinX + camera.width + islandSpreadTrailing + islandGap + sideWidth
+        let restingTop = (islandRestingTop * camera.height).rounded(.up)
+        return IndicatorLayout(
+            style: .island,
             panelFrame: CGRect(
-                x: screen.frame.midX - size.width / 2,
-                y: screen.frame.maxY - size.height,
-                width: size.width,
-                height: size.height
+                x: minX,
+                y: screen.frame.maxY - camera.height,
+                width: maxX - minX,
+                height: camera.height - islandTopInset
             ),
-            collapsedWidth: notch.width + 2 * seamOverlap
+            collapsedFrame: CGRect(
+                x: cameraMinX + seamOverlap,
+                y: screen.frame.maxY - camera.height + 2 * seamOverlap,
+                width: camera.width - 2 * seamOverlap,
+                height: camera.height - restingTop - 3 * seamOverlap
+            ),
+            wingInset: islandWingInset
         )
     }
 
@@ -81,11 +126,8 @@ struct IndicatorLayout: Equatable, Sendable {
             width: pillSize.width,
             height: pillSize.height
         )
-        return IndicatorLayout(
-            style: .floating,
-            panelFrame: pill.insetBy(dx: -shadowMargin, dy: -shadowMargin),
-            collapsedWidth: 0
-        )
+        let panel = pill.insetBy(dx: -shadowMargin, dy: -shadowMargin)
+        return IndicatorLayout(style: .floating, panelFrame: panel, collapsedFrame: panel, wingInset: 0)
     }
 }
 

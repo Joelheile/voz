@@ -3,8 +3,8 @@ import SwiftUI
 struct MicrophonePicker: View {
     @Binding var selection: String
     @Binding var headphoneQuality: Bool
-    @State private var microphones = InputDevice.microphones()
-    @State private var defaultName = InputDevice.defaultName()
+    @ViewState private var microphones = InputDevice.microphones()
+    @ViewState private var defaultName = InputDevice.defaultName()
 
     var body: some View {
         ModelPicker(

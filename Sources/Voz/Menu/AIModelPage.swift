@@ -3,10 +3,10 @@ import SwiftUI
 struct AIModelPage: View {
     @ObservedObject var settings: AppSettings
     let back: () -> Void
-    @State private var claudeKey = ""
-    @State private var working: Task<Void, Never>?
-    @State private var pending: AIProvider?
-    @State private var error: String?
+    @ViewState private var claudeKey = ""
+    @ViewState private var working: Task<Void, Never>?
+    @ViewState private var pending: AIProvider?
+    @ViewState private var error: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

@@ -84,7 +84,7 @@ private struct SpeechModelCard: View {
     let selected: Bool
     let highlight: Namespace.ID
     let select: () -> Void
-    @State private var hovering = false
+    @ViewState private var hovering = false
 
     private var errorRate: String {
         model.errorRate.formatted(.percent.scale(1).precision(.fractionLength(1)).locale(Locale(identifier: "en_US")))
