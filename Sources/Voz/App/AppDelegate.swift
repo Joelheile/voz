@@ -236,6 +236,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 stopAndSend: { [dictation] in dictation.stopAndSend() },
                 cancel: { [dictation] in dictation.cancel() }
             ),
+            transcribeFile: { [weak self] path, speakers, cleanup in
+                guard let self else { throw CancellationError() }
+                return try await transcribeFile(path, speakers: speakers, cleanup: cleanup)
+            },
             modelStatus: modelStatus
         )
         let server = ControlServer(center: ControlCenter(commands: commands.all))
@@ -323,6 +327,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .debounce(for: .milliseconds(500), scheduler: DispatchQueue.main)
             .sink { [weak self] _ in self?.prewarmCleanup() }
             .store(in: &cancellables)
+    }
+
+    private func transcribeFile(_ path: String, speakers: Bool, cleanup: CleanupMode?) async throws -> FileTranscript {
+        if cleanup != nil, let reason = cleaner.unavailableReason { throw FileTranscriberError.cleanupUnavailable(reason) }
+        let transcript = try await extensions.transcribeFile(path, speakers: speakers)
+        guard let cleanup else { return transcript }
+        let plan = CleanupPlan(prompt: settings.cleanupPrompt, mode: cleanup)
+        return await transcript.cleaned { [cleaner, settings, vocabularyWords] text in
+            let deadline = ContinuousClock.now + CleanupBudget.segmentTimeout * SentenceChunks.split(text).count
+            return await cleaner.clean(text, plan: plan, vocabulary: vocabularyWords, languages: settings.languages, deadline: deadline).text
+        }
     }
 
     private func prewarmCleanup() {

@@ -101,6 +101,7 @@ voz dictation stop --send         # type it, then press Return
 voz dictation cancel              # throw the recording away
 voz logs --extensions --since 5m  # what extensions logged
 voz history invoice --limit 5     # find what you dictated
+voz transcribe ~/memo.m4a --speakers  # transcribe a file, who said what
 voz vocabulary add Kubernetes     # teach Voz a word
 voz config voz-jira token -       # set a token from stdin
 voz disable voz-jira              # turn an extension off

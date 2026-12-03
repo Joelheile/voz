@@ -8,6 +8,7 @@ struct ControlCommands {
     let extensions: ExtensionsModel
     let catalog: ExtensionCatalog
     let dictation: DictationControl
+    let transcribeFile: @MainActor (_ path: String, _ speakers: Bool, _ cleanup: CleanupMode?) async throws -> FileTranscript
     var modelStatus = ModelStatus()
     var home = VozHome()
     var telemetryStore = TelemetryStore.shared
@@ -26,7 +27,7 @@ struct ControlCommands {
     static let printWait = Duration.seconds(90)
 
     func all() -> [ControlCommand] {
-        [status] + LocalCommands.all(inTerminal: false) + [dictationCommand("start"), dictationCommand("stop"), dictationCommand("toggle"), dictationCancel, historyCommand, last, draftList,
+        [status] + LocalCommands.all(inTerminal: false) + [dictationCommand("start"), dictationCommand("stop"), dictationCommand("toggle"), dictationCancel, historyCommand, last, transcribe, draftList,
          vocabularyList, vocabularyAdd, vocabularyRemove, extensionList, search, enable(true), enable(false), config, settingsCommand, aiCommand, modelList, modelCancel, feedback, telemetry, commandList]
             + catalog.tools.map(tool) + catalog.actions.filter { !$0.hidden }.map(action)
     }
@@ -155,6 +156,44 @@ struct ControlCommands {
             guard let record = try history.recent(limit: 1).first else { throw ControlError.notFound("You have no dictations yet.") }
             return try ControlOutput(Dictation(record), text: record.finalText)
         }
+    }
+
+    // MARK: Files
+
+    private var transcribe: ControlCommand {
+        ControlCommand(
+            name: "transcribe",
+            summary: "Transcribe an audio or video file, such as a voice memo or a recorded call",
+            input: .object([
+                .init(name: "file", schema: .string("Full path to the file, such as \"$PWD/memo.m4a\""), optional: false),
+                .init(name: "speakers", schema: .boolean("Tell speakers apart and print who said what"), optional: true),
+                .init(name: "cleanup", schema: .string("Clean the text like a dictation: light only removes fillers, heavy also applies your cleanup prompt", choices: CleanupMode.allCases.map(\.rawValue)), optional: true),
+            ]),
+            positionals: ["file"],
+            readOnly: true
+        ) { arguments in
+            let path = NSString(string: arguments["file"]?.string ?? "").expandingTildeInPath
+            guard path.hasPrefix("/") else { throw ControlError.usage("Pass the full path, such as voz transcribe \"$PWD/\(path)\".") }
+            guard FileManager.default.fileExists(atPath: path) else { throw ControlError.notFound("No file at \(path).") }
+            let cleanup = try arguments["cleanup"]?.string.map { mode in
+                guard let cleanup = CleanupMode(rawValue: mode) else { throw ControlError.usage("Use --cleanup light or --cleanup heavy.") }
+                return cleanup
+            }
+            let transcript: FileTranscript
+            do {
+                transcript = try await transcribeFile(path, arguments["speakers"] == .bool(true), cleanup)
+            } catch let error as FileTranscriberError {
+                throw ControlError.failed(error.localizedDescription)
+            }
+            if transcript.text.isEmpty { throw ControlError(code: .noSpeech, error: "Voz heard no speech in \(URL(fileURLWithPath: path).lastPathComponent).") }
+            return try ControlOutput(transcript, text: Self.text(transcript))
+        }
+    }
+
+    /// Plain text for one speaker, one "Speaker N: ..." line per turn for several
+    private static func text(_ transcript: FileTranscript) -> String {
+        guard transcript.speakers > 1 else { return transcript.text }
+        return transcript.turns.map { "Speaker \($0.speaker): \($0.text)" }.joined(separator: "\n\n")
     }
 
     // MARK: Drafts

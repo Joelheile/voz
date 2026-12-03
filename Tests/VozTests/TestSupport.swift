@@ -280,14 +280,18 @@ final class FakeDictation {
 }
 
 @MainActor
-func makeControlCommands(_ records: [TranscriptRecord] = [], dictation: FakeDictation = FakeDictation()) throws -> (ControlCommands, AppSettings) {
+func makeControlCommands(
+    _ records: [TranscriptRecord] = [],
+    dictation: FakeDictation = FakeDictation(),
+    transcribeFile: @escaping @MainActor (String, Bool, CleanupMode?) async throws -> FileTranscript = { _, _, _ in throw FileTranscriberError.needsParakeet }
+) throws -> (ControlCommands, AppSettings) {
     let history = try HistoryStore()
     for record in records { try history.insert(record) }
     dictation.history = history
     let home = temporaryHome()
     let settings = AppSettings(defaults: makeDefaults(), home: home)
     let extensions = ExtensionsModel(analytics: Analytics(usage: false, errors: false, installID: UUID()), home: home, cache: nil) { _ in Data("{\"objects\":[]}".utf8) }
-    return (ControlCommands(history: history, settings: settings, extensions: extensions, catalog: ExtensionCatalog(), dictation: dictation.control, home: home), settings)
+    return (ControlCommands(history: history, settings: settings, extensions: extensions, catalog: ExtensionCatalog(), dictation: dictation.control, transcribeFile: transcribeFile, home: home), settings)
 }
 
 func decodeJSON(_ data: Data) throws -> JSONValue {

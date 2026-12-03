@@ -42,6 +42,15 @@ struct FileTranscript: Codable, Equatable, Sendable {
             turns: turns.map { $0.applying(rules, words: words) }
         )
     }
+
+    /// Cleans each turn on its own, so the model never merges two speakers
+    nonisolated(nonsending) func cleaned(by clean: (String) async -> String) async -> FileTranscript {
+        var cleanedTurns: [SpeakerTurn] = []
+        for turn in turns {
+            cleanedTurns.append(SpeakerTurn(speaker: turn.speaker, start: turn.start, end: turn.end, text: await clean(turn.text), you: turn.you))
+        }
+        return FileTranscript(text: cleanedTurns.map(\.text).joined(separator: " "), seconds: seconds, speakers: speakers, turns: cleanedTurns)
+    }
 }
 
 enum SpeakerTurns {
@@ -132,10 +141,12 @@ enum MediaFile {
 enum FileTranscriberError: Error, LocalizedError {
     case needsParakeet
     case unsupported(String)
+    case cleanupUnavailable(String)
 
     var errorDescription: String? {
         switch self {
         case .needsParakeet: "Transcribing files needs a Parakeet speech model. Pick one in Settings"
+        case .cleanupUnavailable(let reason): "Cleanup needs Apple Intelligence, which isn't ready (\(reason)). Run without --cleanup"
         case .unsupported(let name): "Voz can't read \(name). Use an audio file, MP4 or MOV"
         }
     }
