@@ -605,7 +605,6 @@ struct ControlCommands {
             ("holdToTalk", "Hold the hotkey to talk, or tap it to start and stop", \.holdToTalk),
             ("muteWhileRecording", "Mute other apps while you dictate", \.muteWhileRecording),
             ("headphoneQuality", "Keep your mic when Bluetooth headphones connect, so they keep full sound quality", \.headphoneQuality),
-            ("copyToClipboard", "Copy each dictation to the clipboard", \.copyToClipboard),
             ("insertIntoApp", "Type each dictation into the front app", \.insertIntoApp),
             ("quickSend", "Press Return while recording to insert the text and send it", \.quickSend),
             ("soundCues", "Play a sound when recording starts and stops", \.soundCues),
@@ -632,6 +631,11 @@ struct ControlCommands {
         } + texts.map { key, summary, path in
             Setting(key: key, summary: summary, choices: nil, get: { .string(settings[keyPath: path]) }) { settings[keyPath: path] = $0 }
         } + [
+            Setting(key: "copyToClipboard", summary: "Always on: every dictation goes to the clipboard", choices: ["true"], get: { .bool(true) }) { raw in
+                guard ControlArguments.trueWords.contains(raw.lowercased()) else {
+                    throw ControlError.usage("Voz always copies dictations. To stop pasting them, run voz settings insertIntoApp off.")
+                }
+            },
             Setting(key: "cleanupMode", summary: "light keeps your words, heavy rewrites more", choices: CleanupMode.allCases.map(\.rawValue), get: { .string(settings.cleanupMode.rawValue) }) { raw in
                 guard let mode = CleanupMode(rawValue: raw) else { throw ControlError.usage("cleanupMode must be light or heavy, not \"\(raw)\"") }
                 settings.cleanupMode = mode

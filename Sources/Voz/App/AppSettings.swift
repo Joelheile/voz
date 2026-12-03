@@ -6,7 +6,6 @@ private enum SettingsKey {
     static let holdToTalk = "holdToTalk"
     static let muteWhileRecording = "muteWhileRecording"
     static let headphoneQuality = "headphoneQuality"
-    static let copyToClipboard = "copyToClipboard"
     static let insertIntoApp = "insertIntoApp"
     static let quickSend = "quickSend"
     static let soundCues = "soundCues"
@@ -47,9 +46,6 @@ final class AppSettings: ObservableObject {
     }
     @Published var headphoneQuality: Bool {
         didSet { defaults.set(headphoneQuality, forKey: SettingsKey.headphoneQuality) }
-    }
-    @Published var copyToClipboard: Bool {
-        didSet { defaults.set(copyToClipboard, forKey: SettingsKey.copyToClipboard) }
     }
     @Published var insertIntoApp: Bool {
         didSet { defaults.set(insertIntoApp, forKey: SettingsKey.insertIntoApp) }
@@ -176,7 +172,6 @@ final class AppSettings: ObservableObject {
             SettingsKey.holdToTalk: false,
             SettingsKey.muteWhileRecording: true,
             SettingsKey.headphoneQuality: true,
-            SettingsKey.copyToClipboard: true,
             SettingsKey.insertIntoApp: true,
             SettingsKey.quickSend: true,
             SettingsKey.soundCues: false,
@@ -194,7 +189,6 @@ final class AppSettings: ObservableObject {
         holdToTalk = defaults.bool(forKey: SettingsKey.holdToTalk)
         muteWhileRecording = defaults.bool(forKey: SettingsKey.muteWhileRecording)
         headphoneQuality = defaults.bool(forKey: SettingsKey.headphoneQuality)
-        copyToClipboard = defaults.bool(forKey: SettingsKey.copyToClipboard)
         insertIntoApp = defaults.bool(forKey: SettingsKey.insertIntoApp)
         quickSend = defaults.bool(forKey: SettingsKey.quickSend)
         soundCues = defaults.bool(forKey: SettingsKey.soundCues)

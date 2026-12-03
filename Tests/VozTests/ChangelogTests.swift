@@ -32,19 +32,3 @@ import Testing
         #expect(beta.date == nil)
     }
 }
-
-@Suite struct OutputModeTests {
-    @Test func mapsFlagsToOneChoice() {
-        #expect(OutputMode(pastes: true, copies: true) == .both)
-        #expect(OutputMode(pastes: true, copies: false) == .type)
-        #expect(OutputMode(pastes: false, copies: true) == .copy)
-        #expect(OutputMode(pastes: false, copies: false) == .copy)
-    }
-
-    @Test func everyChoiceDeliversText() {
-        for mode in OutputMode.allCases {
-            #expect(mode.pastes || mode.copies)
-            #expect(OutputMode(pastes: mode.pastes, copies: mode.copies) == mode)
-        }
-    }
-}

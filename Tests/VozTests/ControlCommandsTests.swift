@@ -124,6 +124,17 @@ struct ControlCommandsTests {
         #expect(await center.handle(["settings", "soundCues", "maybe"], json: false).exit == 2)
     }
 
+    @Test func copyToClipboardStaysOnForOldScripts() async throws {
+        let (commands, _) = try makeControlCommands()
+        let center = ControlCenter(commands: commands.all)
+        let on = await center.handle(["settings", "copyToClipboard", "on"], json: true)
+        #expect(on.exit == 0)
+        #expect(on.stdout.contains("\"changed\" : false"))
+        let off = await center.handle(["settings", "copyToClipboard", "off"], json: false)
+        #expect(off.exit == 2)
+        #expect(off.stderr.contains("insertIntoApp off"))
+    }
+
     @Test func autoUpdateTogglesSparklesOwnPreference() async throws {
         let (commands, settings) = try makeControlCommands()
         let center = ControlCenter(commands: commands.all)
