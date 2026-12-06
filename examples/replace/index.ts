@@ -25,7 +25,7 @@ export default defineExtension((voz) => {
     async run(ctx) {
       const answer = await ctx.ask({
         title: "Add a replacement",
-        message: "Separate spellings with commas. Leave With empty to delete them.",
+        message: "Separate spellings with commas. Write \\n for a new line.",
         icon: "replace",
         fields: [
           { id: "from", label: "Replace", type: "text", value: "" },
@@ -59,17 +59,17 @@ export default defineExtension((voz) => {
       properties: {
         from: {
           type: "string",
-          description: 'Spellings to replace, separated by commas, such as "air pods, airpods". Or a regular expression such as "/ticket (\\d+)/"',
+          description: 'Spellings to replace, separated by commas, such as "my email, my mail"',
         },
         to: {
           type: "string",
-          description: 'What Voz types instead, such as "AirPods". \\n starts a new line. Leave out to delete the words',
+          description: 'What Voz types instead, such as "you@example.com". \\n starts a new line',
         },
       },
-      required: ["from"],
+      required: ["from", "to"],
     },
     positional: ["from", "to"],
-    run: ({ from, to }) => ({ changed: rules.add({ from, to: to ?? "" }), rule: describe({ from, to: to ?? "" }) }),
+    run: ({ from, to }) => ({ changed: rules.add({ from, to }), rule: describe({ from, to }) }),
   });
 
   voz.registerTool({
