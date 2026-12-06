@@ -114,6 +114,7 @@ final class Dictation {
             return
         }
         let app = HostApp.front()
+        pipeline.warmSpeechModel()
         let session = pipeline.makeStreaming(app: app)
         if settings.livePreviewEnabled {
             session.onPreview = { [weak self] text in self?.onPreview(text) }

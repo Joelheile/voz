@@ -53,6 +53,16 @@ actor Transcriber {
         _ = try await manager(for: model)
     }
 
+    /// macOS drops an idle model from the Neural Engine, and the next transcription then waits for it to load again,
+    /// behind whatever else the system is compiling. A second of silence makes that wait happen now.
+    func keepWarm() async {
+        guard let loaded else { return }
+        let started = ContinuousClock.now
+        await Self.warmUp(loaded.manager)
+        let elapsed = ContinuousClock.now - started
+        if elapsed > .seconds(1) { Log.app.notice("Speech model had gone cold, back in \(elapsed.wholeMilliseconds) ms") }
+    }
+
     func removeUnusedModels(keeping model: SpeechModel) async {
         let inUse = [model.modelVersion, loading?.model.modelVersion].compactMap { $0 }
         for version in Self.downloadableVersions where !inUse.contains(version) {
@@ -206,6 +216,10 @@ final class SpeechEngine: Sendable {
         if model == .appleSpeech {
             try await apple.prepare(locale: Self.locale)
         }
+    }
+
+    func keepWarm() async {
+        await parakeet.keepWarm()
     }
 
     func transcribe(_ samples: [Float], model: SpeechModel, vocabulary: [String]) async throws -> TranscriptionResult {

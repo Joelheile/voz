@@ -41,6 +41,10 @@ final class DictationPipeline {
         editObserver.collect()
     }
 
+    func warmSpeechModel() {
+        Task { [engine] in await engine.keepWarm() }
+    }
+
     func makeStreaming(app: Task<HostApp, Never>) -> StreamingDictation {
         let plan = CleanupPlan(prompt: settings.cleanupPrompt, mode: settings.cleanupMode)
         let vocabulary = history.vocabulary.wordsOrLogged()
