@@ -5,7 +5,7 @@ import Combine
 @MainActor
 final class VocabularyModel: ObservableObject {
     @Published var draft = ""
-    @Published private(set) var snapshot = VocabularySnapshot(words: [], suggestions: [])
+    @Published private(set) var snapshot = VocabularySnapshot(words: [], suggestions: [], snippets: [])
 
     private let store: VocabularyStore
     private let analytics: Analytics
@@ -27,6 +27,14 @@ final class VocabularyModel: ObservableObject {
     func addDraft() {
         perform("add") { try store.add(draft, source: .manual) }
         draft = ""
+    }
+
+    func addSnippets(_ entry: String) {
+        perform("add snippet") { _ = try store.add(Snippet.parse(entry)) }
+    }
+
+    func remove(_ snippet: Snippet) {
+        perform("remove snippet") { _ = try store.removeSnippet(phrase: snippet.phrase) }
     }
 
     func remove(_ word: VocabularyWord) {

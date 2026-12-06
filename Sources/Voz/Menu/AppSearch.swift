@@ -43,6 +43,7 @@ enum AppSearch {
     private static let pages = [
         AppSearchItem(section: .app, title: "Insights", keywords: ["stats", "usage", "words"], icon: .chartNoAxesColumn, target: .page(.insights)),
         AppSearchItem(section: .app, title: "Dictionary", keywords: ["vocabulary", "words"], icon: .bookA, target: .page(.dictionary)),
+        AppSearchItem(section: .app, title: "Snippets", keywords: ["email", "signature", "expand", "text replacement"], icon: .textQuote, target: .page(.snippets)),
         AppSearchItem(section: .app, title: "Extensions", keywords: ["plugins", "packages"], icon: .puzzle, target: .page(.extensions)),
         AppSearchItem(section: .app, title: "Settings", keywords: ["preferences"], icon: .settings, target: .page(.settings)),
         AppSearchItem(section: .app, title: "Speech model", keywords: ["parakeet", "whisper", "transcription"], icon: .cpu, target: .page(.speechModel)),

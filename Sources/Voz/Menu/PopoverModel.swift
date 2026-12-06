@@ -47,6 +47,7 @@ enum PopoverPage {
     case home
     case settings
     case dictionary
+    case snippets
     case insights
     case extensions
     case feedback
@@ -66,6 +67,7 @@ enum PopoverPage {
         case .home: "Voz"
         case .settings: "Settings"
         case .dictionary: "Dictionary"
+        case .snippets: "Snippets"
         case .insights: "Insights"
         case .extensions: "Extensions"
         case .feedback: "Feedback"
@@ -85,7 +87,7 @@ enum PopoverPage {
     var parent: PopoverPage {
         switch self {
         case .cleanupPrompt, .cleanupSteps: .cleanup
-        case .cleanup, .privacy, .speechModel, .languages, .aiModel, .whatsNew, .feedback: .settings
+        case .cleanup, .snippets, .privacy, .speechModel, .languages, .aiModel, .whatsNew, .feedback: .settings
         case .home, .settings, .dictionary, .insights, .extensions, .tour, .search: .home
         }
     }

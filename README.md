@@ -103,6 +103,7 @@ voz logs --extensions --since 5m  # what extensions logged
 voz history invoice --limit 5     # find what you dictated
 voz transcribe ~/memo.m4a --speakers  # transcribe a file, who said what
 voz vocabulary add Kubernetes     # teach Voz a word
+voz snippet add "my email -> you@example.com"  # say a phrase, Voz types the text
 voz config voz-jira token -       # set a token from stdin
 voz disable voz-jira              # turn an extension off
 voz jira issues VOZ               # run a tool an extension adds

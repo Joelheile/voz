@@ -125,3 +125,55 @@ import Testing
         #expect(try vocabulary.words() == ["Grok", "Voz"])
     }
 }
+
+@Suite struct VocabularySpellingTests {
+    @Test func oneEntryTakesSeveralSpellings() throws {
+        let vocabulary = try HistoryStore().vocabulary
+        try vocabulary.add("air pods, ear pods -> AirPods", source: .manual)
+        #expect(try vocabulary.rules() == [
+            VocabularyRule(heard: "air pods", word: "AirPods"),
+            VocabularyRule(heard: "ear pods", word: "AirPods"),
+        ])
+    }
+
+    @Test func matchesAnySpacingBetweenWords() {
+        let rules = [VocabularyRule(heard: "air pods", word: "AirPods")]
+        #expect(VocabularyRule.apply(rules, to: "my air  pods and Air\tPods") == "my AirPods and AirPods")
+    }
+}
+
+@Suite struct SnippetTests {
+    private let email = Snippet(phrase: "my email", text: "you@example.com")
+
+    @Test func expandsThePhraseInsideADictation() {
+        #expect(Snippet.apply([email], to: "Send it to my  email please.") == "Send it to you@example.com please.")
+        #expect(Snippet.apply([email], to: "my emails") == "my emails")
+    }
+
+    @Test func aDictationOfOnlyThePhraseTypesJustTheText() {
+        #expect(Snippet.apply([email], to: "My email.") == "you@example.com")
+    }
+
+    @Test func keepsDollarSignsAndNewLines() throws {
+        let snippets = Snippet.parse("my sig, signature -> Best,\\nJoel $5")
+        #expect(snippets.map(\.phrase) == ["my sig", "signature"])
+        #expect(Snippet.apply(snippets, to: "signature") == "Best,\nJoel $5")
+    }
+
+    @Test func anEntryNeedsAPhraseAndText() {
+        #expect(Snippet.parse("my email").isEmpty)
+        #expect(Snippet.parse("my email -> ").isEmpty)
+        #expect(Snippet.parse("-> you@example.com").isEmpty)
+    }
+
+    @Test func addingTheSameSnippetAgainChangesNothing() throws {
+        let vocabulary = try HistoryStore().vocabulary
+        #expect(try vocabulary.add(Snippet.parse("my email -> you@example.com")))
+        #expect(try !vocabulary.add(Snippet.parse("My Email -> you@example.com")))
+        #expect(try vocabulary.add(Snippet.parse("my email -> me@example.com")))
+        #expect(try vocabulary.snippets().map(\.text) == ["me@example.com"])
+        #expect(try vocabulary.terms().isEmpty)
+        #expect(try vocabulary.removeSnippet(phrase: "MY EMAIL"))
+        #expect(try vocabulary.snippets().isEmpty)
+    }
+}

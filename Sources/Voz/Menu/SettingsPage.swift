@@ -57,6 +57,7 @@ struct SettingsPage: View {
                 TabBar(tabs: TalkMode.allCases, selection: settings.talkMode)
                     .frame(width: TalkMode.barWidth)
             }
+            LinkRow(title: "Snippets", value: settings.snippetsEnabled ? "On" : "Off", tile: IconTile(.textQuote, Color(nsColor: .systemPink))) { model.page = .snippets }
             PanelRow(title: "Paste automatically", detail: "Dictations always go to the clipboard too", tile: IconTile(.type, Color(nsColor: .systemOrange))) {
                 Toggle("Paste automatically", isOn: $settings.insertIntoApp).labelsHidden()
             }
