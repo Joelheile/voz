@@ -2,6 +2,27 @@
 
 Newest first. To get beta changes now, turn on Beta updates under What's new in Settings.
 
+## 0.4.0 (December 6, 2026)
+
+- Bluetooth headphones always keep full sound quality, so that setting is gone
+- Your first dictation after a break turns into text without the wait
+- The menu shows a small mic icon while you record instead of a banner
+- Every dictation now stays on your clipboard, even when Voz pastes it
+- See the indicator beside the Dynamic Island on the 2026 MacBook Pro
+- Read the panel and cards clearly when a dark window sits behind them
+- Extensions in a local folder install their missing packages instead of failing to load
+- Transcribe voice memos and recordings from the terminal with voz transcribe
+- Cleanup no longer translates parts of your dictation into another language
+- Click anywhere on a dictionary word to remove it, not only the small x
+- Voz no longer crashes at every launch when a model download breaks
+- Cancel a model download to go back to the model you had before
+- Back from the Dictionary returns you to the tour instead of ending it
+- The Hold mode is now called Tap or hold, which is what it does
+- Setup suggests popular extensions and the Copy to clipboard switch
+- Press Esc while you talk to throw the recording away
+- Press Return while you talk to send what you said
+- The menu bar panel resizes when you switch tabs over a full-screen app
+
 ## 0.3.1 (November 9, 2026)
 
 - Bluetooth headphones keep full sound quality in meetings while Voz is open

@@ -136,8 +136,11 @@ Each command becomes a tool, such as `history`, `vocabulary_add` or `voz-jira_is
 ## What's new
 
 <!-- changelog -->
-- Bluetooth headphones keep full sound quality in meetings while Voz is open
-- Find settings faster, grouped into Dictation, Models and Sound
+- Bluetooth headphones always keep full sound quality, so that setting is gone
+- Your first dictation after a break turns into text without the wait
+- The menu shows a small mic icon while you record instead of a banner
+- Every dictation now stays on your clipboard, even when Voz pastes it
+- See the indicator beside the Dynamic Island on the 2026 MacBook Pro
 
 [See everything new](CHANGELOG.md)
 <!-- /changelog -->
