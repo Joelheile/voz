@@ -56,17 +56,51 @@ struct VocabularyRule: Equatable, Sendable {
         rules.reduce(text) { VocabularyCasing.replaceWholeWord($1.heard, with: $1.word, in: $0) }
     }
 
-    static func parse(_ entry: String) -> (heard: String?, word: String) {
-        let parts = entry.components(separatedBy: "->").flatMap { $0.components(separatedBy: "→") }
+    /// "air pods, ear pods -> AirPods" gives both spellings. Text after the first arrow is the word.
+    static func parse(_ entry: String) -> (heard: [String], word: String) {
+        guard let arrow = entry.range(of: "->") ?? entry.range(of: "→") else {
+            return ([], entry.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        let heard = entry[..<arrow.lowerBound].split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        let heard = parts.count == 2 && !parts[0].isEmpty ? parts[0] : nil
-        return (heard, parts.last ?? "")
+            .filter { !$0.isEmpty }
+        return (heard, entry[arrow.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+}
+
+/// A phrase you say that Voz types as longer text, such as "my email"
+struct Snippet: Codable, FetchableRecord, PersistableRecord, Identifiable, Equatable, Sendable {
+    static let databaseTableName = "snippet"
+
+    var phrase: String
+    var text: String
+    var createdAt = Date()
+    var id: String { phrase }
+
+    /// "my email, my mail -> you@example.com" gives one snippet per phrase. \n in the text starts a new line.
+    static func parse(_ entry: String) -> [Snippet] {
+        let (phrases, text) = VocabularyRule.parse(entry)
+        guard !text.isEmpty else { return [] }
+        let expanded = text.replacingOccurrences(of: "\\n", with: "\n")
+        return phrases.map { Snippet(phrase: $0, text: expanded) }
+    }
+
+    /// A dictation that is only the phrase, such as "My email.", becomes just the text, without the period
+    static func apply(_ snippets: [Snippet], to text: String) -> String {
+        if let whole = snippets.first(where: { $0.isWhole(text) }) { return whole.text }
+        return snippets.reduce(text) { VocabularyCasing.replaceWholeWord($1.phrase, with: $1.text, in: $0) }
+    }
+
+    private func isWhole(_ dictation: String) -> Bool {
+        let pattern = "^\\s*\(VocabularyCasing.pattern(for: phrase))\\s*[.!?]?\\s*$"
+        return dictation.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }
 }
 
 struct VocabularySnapshot: Equatable, Sendable {
     let words: [VocabularyWord]
     let suggestions: [VocabularySuggestion]
+    let snippets: [Snippet]
 }
 
 final class VocabularyStore: Sendable {
@@ -108,6 +142,39 @@ final class VocabularyStore: Sendable {
         }
     }
 
+    func snippets() throws -> [Snippet] {
+        try queue.read { try Snippet.order(Column("phrase").collating(.nocase)).fetchAll($0) }
+    }
+
+    func snippetsOrLogged() -> [Snippet] {
+        do {
+            return try snippets()
+        } catch {
+            Log.app.error("Snippets read failed: \(error.localizedDescription, privacy: .private)")
+            return []
+        }
+    }
+
+    /// Adds each snippet, or changes the text of the one with the same phrase. Returns false when nothing changed.
+    func add(_ snippets: [Snippet]) throws -> Bool {
+        try queue.write { database in
+            var changed = false
+            for snippet in snippets {
+                let existing = try Snippet.filter(Column("phrase") == snippet.phrase).fetchOne(database)
+                guard existing?.text != snippet.text else { continue }
+                if let existing { try existing.delete(database) }
+                try snippet.insert(database)
+                changed = true
+            }
+            return changed
+        }
+    }
+
+    /// Returns false when no snippet has this phrase
+    func removeSnippet(phrase: String) throws -> Bool {
+        try queue.write { try Snippet.filter(Column("phrase") == phrase).deleteAll($0) } > 0
+    }
+
     func wordsOrLogged() -> [String] {
         do {
             return try words()
@@ -125,7 +192,7 @@ final class VocabularyStore: Sendable {
             if !exists { try VocabularyWord(word: word, source: source, aliases: aliases).insert(database) }
             _ = try VocabularySuggestion.deleteOne(database, key: word)
         }
-        if let heard { try addRule(VocabularyRule(heard: heard, word: word)) }
+        for heard in heard { try addRule(VocabularyRule(heard: heard, word: word)) }
     }
 
     func addRule(_ rule: VocabularyRule) throws {
@@ -204,7 +271,8 @@ final class VocabularyStore: Sendable {
     private static func fetchSnapshot(_ database: Database) throws -> VocabularySnapshot {
         VocabularySnapshot(
             words: try VocabularyWord.order(Column("createdAt").desc).fetchAll(database),
-            suggestions: try VocabularySuggestion.order(Column("createdAt").desc).fetchAll(database)
+            suggestions: try VocabularySuggestion.order(Column("createdAt").desc).fetchAll(database),
+            snippets: try Snippet.order(Column("createdAt").desc).fetchAll(database)
         )
     }
 }
@@ -214,9 +282,13 @@ enum VocabularyCasing {
         vocabulary.reduce(text) { replaceWholeWord($1, with: $1, in: $0) }
     }
 
+    /// Matches the words of `find` with any spacing between them, so "air  pods" still matches "air pods"
+    static func pattern(for find: String) -> String {
+        find.split(whereSeparator: \.isWhitespace).map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "\\s+")
+    }
+
     static func replaceWholeWord(_ find: String, with replacement: String, in text: String) -> String {
-        let escaped = NSRegularExpression.escapedPattern(for: find)
-        let pattern = "(?<![\\p{L}\\p{N}])\(escaped)(?![\\p{L}\\p{N}])"
+        let pattern = "(?<![\\p{L}\\p{N}])\(pattern(for: find))(?![\\p{L}\\p{N}])"
         return text.replacingOccurrences(
             of: pattern,
             with: NSRegularExpression.escapedTemplate(for: replacement),

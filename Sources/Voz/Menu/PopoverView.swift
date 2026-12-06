@@ -67,6 +67,8 @@ struct PopoverView: View {
                 SettingsPage(model: model, settings: sources.settings, catalog: sources.catalog)
             case .dictionary:
                 DictionaryPage(model: sources.vocabulary, back: model.goBack)
+            case .snippets:
+                SnippetsPage(model: sources.vocabulary, settings: sources.settings, back: model.goBack)
             case .insights:
                 InsightsPage(model: sources.stats, settings: sources.settings, back: model.goBack)
             case .extensions:

@@ -28,7 +28,7 @@ struct ControlCommands {
 
     func all() -> [ControlCommand] {
         [status] + LocalCommands.all(inTerminal: false) + [dictationCommand("start"), dictationCommand("stop"), dictationCommand("toggle"), dictationCancel, historyCommand, last, transcribe, draftList,
-         vocabularyList, vocabularyAdd, vocabularyRemove, extensionList, search, enable(true), enable(false), config, settingsCommand, aiCommand, modelList, modelCancel, feedback, telemetry, commandList]
+         vocabularyList, vocabularyAdd, vocabularyRemove, snippetList, snippetAdd, snippetRemove, extensionList, search, enable(true), enable(false), config, settingsCommand, aiCommand, modelList, modelCancel, feedback, telemetry, commandList]
             + catalog.tools.map(tool) + catalog.actions.filter { !$0.hidden }.map(action)
     }
 
@@ -259,15 +259,15 @@ struct ControlCommands {
         ControlCommand(
             name: "vocabulary/add",
             summary: "Teach Voz a word, such as a name it gets wrong",
-            input: .object([.init(name: "word", schema: .string("The word, or \"heard -> word\" to replace what Voz hears"), optional: false)]),
+            input: .object([.init(name: "word", schema: .string("The word, or \"heard, other spelling -> word\" to replace what Voz hears"), optional: false)]),
             positionals: ["word"]
         ) { arguments in
             let entry = arguments["word"]?.string ?? ""
             let (heard, word) = VocabularyRule.parse(entry)
             guard !word.isEmpty else { throw ControlError.usage("Give a word, such as voz vocabulary add Kubernetes") }
-            if heard == nil, try history.vocabulary.contains(word) { return .message("\(word) is already in your vocabulary.", changed: false) }
+            if heard.isEmpty, try history.vocabulary.contains(word) { return .message("\(word) is already in your vocabulary.", changed: false) }
             try history.vocabulary.add(entry, source: .manual)
-            return .message(heard.map { "Voz now writes \(word) when it hears \($0)." } ?? "Added \(word).")
+            return .message(heard.isEmpty ? "Added \(word)." : "Voz now writes \(word) when it hears \(heard.joined(separator: ", ")).")
         }
     }
 
@@ -281,6 +281,50 @@ struct ControlCommands {
             let word = arguments["word"]?.string ?? ""
             guard try history.vocabulary.remove(word: word) else { return .message("\(word) is not in your vocabulary.", changed: false) }
             return .message("Removed \(word).")
+        }
+    }
+
+    // MARK: Snippets
+
+    private struct SnippetEntry: Encodable {
+        let phrase: String
+        let text: String
+    }
+
+    private var snippetList: ControlCommand {
+        ControlCommand(name: "snippet/list", summary: "List the phrases Voz expands into text", input: .object([]), readOnly: true) { _ in
+            let snippets = try history.vocabulary.snippets().map { SnippetEntry(phrase: $0.phrase, text: $0.text) }
+            let text = snippets.isEmpty ? "No snippets yet. Add one with voz snippet add \"my email -> you@example.com\"." : snippets.map { "\($0.phrase) -> \($0.text)" }.joined(separator: "\n")
+            return try ControlOutput(snippets, text: text)
+        }
+    }
+
+    private var snippetAdd: ControlCommand {
+        ControlCommand(
+            name: "snippet/add",
+            summary: "Type longer text when you say a phrase, such as your email",
+            input: .object([.init(name: "entry", schema: .string("\"phrase, other phrase -> text\". \\n in the text starts a new line"), optional: false)]),
+            positionals: ["entry"]
+        ) { arguments in
+            let snippets = Snippet.parse(arguments["entry"]?.string ?? "")
+            guard let first = snippets.first else { throw ControlError.usage("Give a phrase and its text, such as voz snippet add \"my email -> you@example.com\"") }
+            let phrases = snippets.map(\.phrase).joined(separator: ", ")
+            guard try history.vocabulary.add(snippets) else { return .message("\(phrases) already types that text.", changed: false) }
+            let off = settings.snippetsEnabled ? "" : " Snippets are off. Turn them on with voz settings snippets on."
+            return .message("Voz now types \(first.text) when you say \(phrases).\(off)")
+        }
+    }
+
+    private var snippetRemove: ControlCommand {
+        ControlCommand(
+            name: "snippet/remove",
+            summary: "Remove a snippet",
+            input: .object([.init(name: "phrase", schema: .string("The phrase to remove"), optional: false)]),
+            positionals: ["phrase"]
+        ) { arguments in
+            let phrase = arguments["phrase"]?.string ?? ""
+            guard try history.vocabulary.removeSnippet(phrase: phrase) else { return .message("No snippet has the phrase \(phrase).", changed: false) }
+            return .message("Removed \(phrase).")
         }
     }
 
@@ -608,6 +652,7 @@ struct ControlCommands {
             ("quickSend", "Press Return while recording to insert the text and send it", \.quickSend),
             ("soundCues", "Play a sound when recording starts and stops", \.soundCues),
             ("livePreview", "Show words in the notch while you speak", \.livePreviewEnabled),
+            ("snippets", "Type a snippet's text when you say its phrase", \.snippetsEnabled),
             ("launchAtLogin", "Open Voz when you log in", \.launchAtLogin),
             ("cleanup", "Clean up dictations with the model", \.cleanupEnabled),
             ("analytics", "Share per-dictation stats and site totals tied to a random ID", \.analyticsEnabled),

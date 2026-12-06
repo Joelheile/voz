@@ -125,6 +125,13 @@ final class HistoryStore: Sendable {
                 table.add(column: "copies", .text)
             }
         }
+        migrator.registerMigration("v8-snippets") { database in
+            try database.create(table: Snippet.databaseTableName) { table in
+                table.primaryKey("phrase", .text).collate(.nocase)
+                table.column("text", .text).notNull()
+                table.column("createdAt", .datetime).notNull()
+            }
+        }
         return migrator
     }
 

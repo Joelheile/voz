@@ -101,7 +101,8 @@ final class DictationPipeline {
                 return .discarded
             }
             Log.app.notice("Transcribed \(transcript.audioSeconds, format: .fixed(precision: 1))s with \(transcript.model): \(transcript.segmentCount) segments, \(transcript.cleanedInTime) of \(transcript.unitCount) sentence groups cleaned in time, tail STT \(transcript.sttMs) ms, cleanup wait \(transcript.cleaned.milliseconds) ms")
-            let delivery = await extensions.prepare(transcript.cleaned.text, raw: transcript.raw, app: recording.app)
+            let text = applyDictionary(to: transcript.cleaned.text)
+            let delivery = await extensions.prepare(text, raw: transcript.raw, app: recording.app)
             let insertStarted = ContinuousClock.now
             if recording.inserts, !delivery.text.isEmpty {
                 await output.deliver(delivery.text)
@@ -114,7 +115,7 @@ final class DictationPipeline {
             } else if let target = recording.sendTarget, !delivery.text.isEmpty, settings.insertIntoApp {
                 await send(to: target)
             }
-            let record = await save(transcript, finalText: delivery.text.isEmpty ? transcript.cleaned.text : delivery.text, app: recording.app, released: released)
+            let record = await save(transcript, finalText: delivery.text.isEmpty ? text : delivery.text, app: recording.app, released: released)
             report(record, model: transcript.model, insertMs: insertMs, trigger: recording.trigger)
             telemetry.recordDictation(app: recording.app, model: transcript.model, words: record.wordCount, totalMs: record.totalMs)
             logDebug(record, transcript, insertMs: insertMs)
@@ -126,6 +127,12 @@ final class DictationPipeline {
             analytics.capture(.dictationFailed(stage: .transcription, errorCode: .transcriptionFailed))
             return .failed
         }
+    }
+
+    /// Cleanup can rewrite a fixed word, so the Dictionary runs again on the text Voz types
+    private func applyDictionary(to text: String) -> String {
+        let fixed = VocabularyRule.apply(history.vocabulary.rulesOrLogged(), to: text)
+        return settings.snippetsEnabled ? Snippet.apply(history.vocabulary.snippetsOrLogged(), to: fixed) : fixed
     }
 
     /// Presses Return for quick send, unless you switched apps meanwhile, so it can't trigger anything in the wrong window

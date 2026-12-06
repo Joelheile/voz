@@ -5,7 +5,7 @@ struct DictionaryPage: View {
     let back: () -> Void
     @FocusState private var draftFocused: Bool
 
-    private var entry: (heard: String?, word: String) { VocabularyRule.parse(model.draft) }
+    private var entry: (heard: [String], word: String) { VocabularyRule.parse(model.draft) }
 
     private var words: [VocabularyWord] {
         model.snapshot.words
@@ -19,7 +19,7 @@ struct DictionaryPage: View {
 
     private var canAdd: Bool {
         guard !entry.word.isEmpty else { return false }
-        let isRule = entry.heard != nil
+        let isRule = !entry.heard.isEmpty
         return isRule || !model.snapshot.words.contains { $0.word.caseInsensitiveCompare(entry.word) == .orderedSame }
     }
 
@@ -30,7 +30,7 @@ struct DictionaryPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             PageBar(title: "Dictionary", back: back)
-            PageNote(text: "Names and terms Voz spells the way you enter them. Type voss → Voz to fix a word it mishears.")
+            PageNote(text: "Names and terms Voz spells the way you enter them. Type voss, vos → Voz to fix a word it mishears.")
             field
             CappedScrollView(maxHeight: 380) {
                 VStack(alignment: .leading, spacing: 16) {
@@ -133,7 +133,7 @@ private struct SuggestionBadge: View {
     }
 }
 
-private struct WordChip: View {
+struct WordChip: View {
     let heard: [String]
     let word: String
     let remove: () -> Void

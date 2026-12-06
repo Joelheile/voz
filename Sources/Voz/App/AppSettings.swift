@@ -9,6 +9,7 @@ private enum SettingsKey {
     static let quickSend = "quickSend"
     static let soundCues = "soundCues"
     static let livePreviewEnabled = "livePreviewEnabled"
+    static let snippetsEnabled = "snippetsEnabled"
     static let launchAtLogin = "launchAtLogin"
     static let onboardingCompleted = "onboardingCompleted"
     static let cleanupEnabled = "cleanupEnabled"
@@ -70,6 +71,9 @@ final class AppSettings: ObservableObject {
     }
     @Published var livePreviewEnabled: Bool {
         didSet { defaults.set(livePreviewEnabled, forKey: SettingsKey.livePreviewEnabled) }
+    }
+    @Published var snippetsEnabled: Bool {
+        didSet { defaults.set(snippetsEnabled, forKey: SettingsKey.snippetsEnabled) }
     }
     @Published var launchAtLogin: Bool {
         didSet { defaults.set(launchAtLogin, forKey: SettingsKey.launchAtLogin) }
@@ -171,6 +175,7 @@ final class AppSettings: ObservableObject {
             SettingsKey.quickSend: true,
             SettingsKey.soundCues: false,
             SettingsKey.livePreviewEnabled: false,
+            SettingsKey.snippetsEnabled: false,
             SettingsKey.launchAtLogin: true,
             SettingsKey.onboardingCompleted: false,
             SettingsKey.cleanupEnabled: true,
@@ -187,6 +192,7 @@ final class AppSettings: ObservableObject {
         quickSend = defaults.bool(forKey: SettingsKey.quickSend)
         soundCues = defaults.bool(forKey: SettingsKey.soundCues)
         livePreviewEnabled = defaults.bool(forKey: SettingsKey.livePreviewEnabled)
+        snippetsEnabled = defaults.bool(forKey: SettingsKey.snippetsEnabled)
         launchAtLogin = defaults.bool(forKey: SettingsKey.launchAtLogin)
         onboardingCompleted = defaults.bool(forKey: SettingsKey.onboardingCompleted)
         starPromptDismissed = defaults.bool(forKey: SettingsKey.starPromptDismissed)

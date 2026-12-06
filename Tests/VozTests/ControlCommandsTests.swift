@@ -280,6 +280,19 @@ struct ControlCommandsTests {
         #expect(await center.handle(["vocabulary", "remove", "Kubernetes"], json: false).stdout.contains("not in your vocabulary"))
     }
 
+    @Test func snippetsAddRepeatAndRemove() async throws {
+        let (commands, _) = try makeControlCommands()
+        let center = ControlCenter(commands: commands.all)
+        let added = await center.handle(["snippet", "add", "my email, my mail -> you@example.com"], json: false).stdout
+        #expect(added == "Voz now types you@example.com when you say my email, my mail. Snippets are off. Turn them on with voz settings snippets on.\n")
+        let repeated = try await center.call("snippet/add", arguments: ["entry": "my email -> you@example.com"])
+        #expect(repeated.object?["changed"] == .bool(false))
+        #expect(await center.handle(["snippet", "list"], json: false).stdout == "my email -> you@example.com\nmy mail -> you@example.com\n")
+        #expect(await center.handle(["snippet", "add", "my email"], json: false).exit == 2)
+        #expect(await center.handle(["snippet", "remove", "my mail"], json: false).stdout == "Removed my mail.\n")
+        #expect(await center.handle(["snippet", "remove", "my mail"], json: false).stdout.contains("No snippet"))
+    }
+
     @Test func statusReportsWhatDictationNeeds() async throws {
         let (commands, _) = try makeControlCommands()
         let value = try await ControlCenter(commands: commands.all).call("status", arguments: [:])

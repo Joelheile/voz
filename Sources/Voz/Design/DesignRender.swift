@@ -51,6 +51,9 @@ enum DesignRender {
             fixture.sources.vocabulary.draft = "Kowalski"
             try write(fixture.popover(page: .dictionary), to: outputDirectory, name: "popover-dictionary-adding-\(suffix)", appearance: appearance)
             fixture.sources.vocabulary.draft = ""
+            fixture.sources.settings.snippetsEnabled = true
+            try write(fixture.popover(page: .snippets), to: outputDirectory, name: "popover-snippets-on-\(suffix)", appearance: appearance)
+            fixture.sources.settings.snippetsEnabled = false
             try write(PermissionTileView(close: {}), to: outputDirectory, name: "permission-tile-\(suffix)", appearance: appearance)
             for (title, settled, latest) in previewTexts {
                 for style in IndicatorLayout.Style.allCases {
@@ -262,6 +265,7 @@ enum DesignRender {
     private static let pages: [(String, PopoverPage)] = [
         ("settings", .settings),
         ("dictionary", .dictionary),
+        ("snippets", .snippets),
         ("insights", .insights),
         ("extensions", .extensions),
         ("feedback", .feedback),
@@ -327,6 +331,7 @@ private final class Fixture {
         for record in records { try history.insert(record) }
         for word in ["Joel", "Parakeet", "GRDB", "Sparkle", "Wispr Flow", "Heil-Escobar"] { try history.vocabulary.add(word, source: .manual) }
         try history.vocabulary.add("superbass -> Supabase", source: .manual)
+        _ = try history.vocabulary.add(Snippet.parse("my email, my mail -> joel@example.com") + Snippet.parse("my signature -> Best,\\nJoel"))
         for (word, heard) in [("Voz", "voss"), ("FluidAudio", "fluid audio")] { try history.vocabulary.suggest(word, aliases: [heard]) }
         sources = PopoverSources(
             settings: settings,
