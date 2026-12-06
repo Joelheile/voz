@@ -62,7 +62,6 @@ enum AppSearch {
         AppSearchItem(section: .app, title: "Mode", detail: "Settings", keywords: ["tap", "hold", "talk"], icon: .hand, target: .page(.settings)),
         AppSearchItem(section: .app, title: "Paste automatically", detail: "Settings", keywords: ["output", "type", "paste", "copy", "clipboard"], icon: .type, target: .page(.settings)),
         AppSearchItem(section: .app, title: "Microphone", detail: "Settings", keywords: ["input", "audio"], icon: .mic, target: .page(.settings)),
-        AppSearchItem(section: .app, title: "High quality headphones", detail: "Settings", keywords: ["bluetooth", "airpods", "call quality", "muffled"], icon: .headphones, target: .page(.settings)),
         AppSearchItem(section: .app, title: "Live preview", detail: "Settings", keywords: ["draft"], icon: .textCursorInput, target: .page(.settings)),
         AppSearchItem(section: .app, title: "Mute apps while dictating", detail: "Settings", keywords: ["silence", "sound"], icon: .volumeX, target: .page(.settings)),
         AppSearchItem(section: .app, title: "Sound cues", detail: "Settings", keywords: ["audio"], icon: .volume2, target: .page(.settings)),

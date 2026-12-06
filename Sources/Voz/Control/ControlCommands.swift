@@ -604,7 +604,6 @@ struct ControlCommands {
             ("logText", "Write dictated text to the log, for debugging", \.logIncludesText),
             ("holdToTalk", "Hold the hotkey to talk, or tap it to start and stop", \.holdToTalk),
             ("muteWhileRecording", "Mute other apps while you dictate", \.muteWhileRecording),
-            ("headphoneQuality", "Keep your mic when Bluetooth headphones connect, so they keep full sound quality", \.headphoneQuality),
             ("insertIntoApp", "Type each dictation into the front app", \.insertIntoApp),
             ("quickSend", "Press Return while recording to insert the text and send it", \.quickSend),
             ("soundCues", "Play a sound when recording starts and stops", \.soundCues),
@@ -634,6 +633,11 @@ struct ControlCommands {
             Setting(key: "copyToClipboard", summary: "Always on: every dictation goes to the clipboard", choices: ["true"], get: { .bool(true) }) { raw in
                 guard ControlArguments.trueWords.contains(raw.lowercased()) else {
                     throw ControlError.usage("Voz always copies dictations. To stop pasting them, run voz settings insertIntoApp off.")
+                }
+            },
+            Setting(key: "headphoneQuality", summary: "Always on: your mic stays when Bluetooth headphones connect, so they keep full sound quality", choices: ["true"], get: { .bool(true) }) { raw in
+                guard ControlArguments.trueWords.contains(raw.lowercased()) else {
+                    throw ControlError.usage("Voz always keeps your mic when Bluetooth headphones connect. To record with them, pick them in voz settings microphone.")
                 }
             },
             Setting(key: "cleanupMode", summary: "light keeps your words, heavy rewrites more", choices: CleanupMode.allCases.map(\.rawValue), get: { .string(settings.cleanupMode.rawValue) }) { raw in

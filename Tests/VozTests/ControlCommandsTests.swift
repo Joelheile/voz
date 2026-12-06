@@ -135,6 +135,17 @@ struct ControlCommandsTests {
         #expect(off.stderr.contains("insertIntoApp off"))
     }
 
+    @Test func headphoneQualityStaysOnForOldScripts() async throws {
+        let (commands, _) = try makeControlCommands()
+        let center = ControlCenter(commands: commands.all)
+        let on = await center.handle(["settings", "headphoneQuality", "on"], json: true)
+        #expect(on.exit == 0)
+        #expect(on.stdout.contains("\"changed\" : false"))
+        let off = await center.handle(["settings", "headphoneQuality", "off"], json: false)
+        #expect(off.exit == 2)
+        #expect(off.stderr.contains("voz settings microphone"))
+    }
+
     @Test func autoUpdateTogglesSparklesOwnPreference() async throws {
         let (commands, settings) = try makeControlCommands()
         let center = ControlCenter(commands: commands.all)

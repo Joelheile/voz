@@ -288,9 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.hotkeyMonitor?.configure(hotkey: hotkey, holdToTalk: holdToTalk)
             }
             .store(in: &cancellables)
-        settings.$headphoneQuality
-            .sink { [headphoneQuality] in headphoneQuality.isOn = $0 }
-            .store(in: &cancellables)
+        headphoneQuality.start()
         settings.$launchAtLogin
             .dropFirst()
             .sink { LoginItem.sync(enabled: $0) }
