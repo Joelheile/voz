@@ -57,6 +57,8 @@ private final class RecordingKeyRelay: @unchecked Sendable {
     private func syncTap() -> Bool {
         guard let port else { return false }
         let wanted = filter != nil || !held.isEmpty
+        // Turning a tap off sends it a disabled event, so doing that from the handler of that event would never end
+        if CGEvent.tapIsEnabled(tap: port) == wanted { return true }
         CGEvent.tapEnable(tap: port, enable: wanted)
         return CGEvent.tapIsEnabled(tap: port) == wanted
     }

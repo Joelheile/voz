@@ -5,7 +5,6 @@ private enum SettingsKey {
     static let hotkey = "hotkey"
     static let holdToTalk = "holdToTalk"
     static let muteWhileRecording = "muteWhileRecording"
-    static let headphoneQuality = "headphoneQuality"
     static let insertIntoApp = "insertIntoApp"
     static let quickSend = "quickSend"
     static let soundCues = "soundCues"
@@ -43,9 +42,6 @@ final class AppSettings: ObservableObject {
     }
     @Published var muteWhileRecording: Bool {
         didSet { defaults.set(muteWhileRecording, forKey: SettingsKey.muteWhileRecording) }
-    }
-    @Published var headphoneQuality: Bool {
-        didSet { defaults.set(headphoneQuality, forKey: SettingsKey.headphoneQuality) }
     }
     @Published var insertIntoApp: Bool {
         didSet { defaults.set(insertIntoApp, forKey: SettingsKey.insertIntoApp) }
@@ -171,7 +167,6 @@ final class AppSettings: ObservableObject {
         defaults.register(defaults: [
             SettingsKey.holdToTalk: false,
             SettingsKey.muteWhileRecording: true,
-            SettingsKey.headphoneQuality: true,
             SettingsKey.insertIntoApp: true,
             SettingsKey.quickSend: true,
             SettingsKey.soundCues: false,
@@ -188,7 +183,6 @@ final class AppSettings: ObservableObject {
             .flatMap { try? JSONDecoder().decode(Hotkey.self, from: $0) } ?? .rightCommand
         holdToTalk = defaults.bool(forKey: SettingsKey.holdToTalk)
         muteWhileRecording = defaults.bool(forKey: SettingsKey.muteWhileRecording)
-        headphoneQuality = defaults.bool(forKey: SettingsKey.headphoneQuality)
         insertIntoApp = defaults.bool(forKey: SettingsKey.insertIntoApp)
         quickSend = defaults.bool(forKey: SettingsKey.quickSend)
         soundCues = defaults.bool(forKey: SettingsKey.soundCues)

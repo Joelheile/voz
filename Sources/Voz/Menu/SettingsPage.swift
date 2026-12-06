@@ -75,7 +75,7 @@ struct SettingsPage: View {
             LinkRow(title: "AI model", value: settings.aiModel.name, tile: IconTile(.bot, Color(nsColor: .systemIndigo))) { model.page = .aiModel }
         }
         PanelGroup(title: "Sound") {
-            MicrophonePicker(selection: $settings.microphone, headphoneQuality: $settings.headphoneQuality)
+            MicrophonePicker(selection: $settings.microphone)
             toggle("Mute apps while dictating", tile: IconTile(.volumeX, Color(nsColor: .systemRed)), isOn: $settings.muteWhileRecording)
             toggle("Sound cues", tile: IconTile(.volume2, Color(nsColor: .systemGreen)), isOn: $settings.soundCues)
         }

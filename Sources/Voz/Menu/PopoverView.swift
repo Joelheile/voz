@@ -124,10 +124,10 @@ private struct HomePage: View {
     private var hasHistory: Bool { history.days.oldest != nil }
     private var showsSearch: Bool { isSearching || hasHistory }
 
-    /// Recording shows in the notch, so the menu only mentions it with the first dictation's hint
-    private var needsAttention: Bool {
-        model.status == .recording ? !model.hint.isEmpty : model.status != .ready
-    }
+    private var isRecording: Bool { model.status == .recording }
+
+    /// Recording shows in the notch, so the menu marks it with a small icon instead of a banner
+    private var needsAttention: Bool { model.status != .ready && !isRecording }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -195,9 +195,14 @@ private struct HomePage: View {
             HStack(spacing: 8) {
                 search(proxy: proxy)
                 if !isSearching { DayControl(history: history) }
+                if isRecording { RecordingMark() }
             }
         } else {
-            Text("Voz").font(.wordmark(17)).foregroundStyle(Theme.ink).padding(.leading, 4)
+            HStack {
+                Text("Voz").font(.wordmark(17)).foregroundStyle(Theme.ink).padding(.leading, 4)
+                Spacer()
+                if isRecording { RecordingMark() }
+            }
         }
     }
 
@@ -536,11 +541,14 @@ private struct RecordingMark: View {
     @ViewState private var dimmed = false
 
     var body: some View {
-        Icon(.circleDot, size: 14)
+        Icon(.mic, size: 14)
             .foregroundStyle(Theme.recording)
             .opacity(dimmed ? 0.35 : 1)
             .animation(.easeInOut(duration: 1.1).repeatForever(), value: dimmed)
             .onAppear { dimmed = !reduceMotion }
+            .help("Recording")
+            .accessibilityLabel("Recording")
+            .transition(.opacity)
     }
 }
 
@@ -723,7 +731,7 @@ private struct StatusBanner<Action: View>: View {
 
     private var tint: Color {
         switch status {
-        case .recording, .modelFailed: Theme.recording
+        case .modelFailed: Theme.recording
         case .permissionNeeded: Color(nsColor: .systemYellow)
         case .loadingModel: Theme.accent
         default: Theme.inkTertiary
@@ -733,7 +741,6 @@ private struct StatusBanner<Action: View>: View {
     @ViewBuilder
     private var mark: some View {
         switch status {
-        case .recording: RecordingMark()
         case .modelFailed: Icon(.triangleExclamationPoint, size: 16, strokeWidth: 1.5).foregroundStyle(Theme.recording)
         case .permissionNeeded: Icon(.shield, size: 16, strokeWidth: 1.5).foregroundStyle(Color(nsColor: .systemYellow))
         case .loadingModel: Icon(.download, size: 16, strokeWidth: 1.5).foregroundStyle(Theme.accent)

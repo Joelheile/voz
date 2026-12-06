@@ -33,33 +33,14 @@ struct HeadphoneTakeover {
 @MainActor
 final class HeadphoneQuality {
     private var takeover: HeadphoneTakeover?
-    private var listener: AudioObjectPropertyListenerBlock?
 
-    var isOn: Bool = false {
-        didSet {
-            guard isOn != oldValue else { return }
-            isOn ? start() : stop()
-        }
-    }
-
-    private func start() {
+    func start() {
         takeover = HeadphoneTakeover(inputs: InputDevice.inputUIDs(), current: InputDevice.defaultInput().flatMap(InputDevice.uid))
-        let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.audioDevicesChanged() }
-        }
         for var address in Self.addresses {
-            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.audioDevicesChanged() }
+            }
         }
-        self.listener = listener
-    }
-
-    private func stop() {
-        guard let listener else { return }
-        for var address in Self.addresses {
-            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
-        }
-        self.listener = nil
-        takeover = nil
     }
 
     private func audioDevicesChanged() {

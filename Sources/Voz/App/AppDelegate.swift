@@ -172,6 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 dictation.prepareRecorder()
             }
             warmUpModel(settings.localSpeechModel)
+            keepSpeechModelWarm()
             if !SystemContext.isTestBuild {
                 Task { await Permissions.repairStaleGrants() }
             }
@@ -288,9 +289,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.hotkeyMonitor?.configure(hotkey: hotkey, holdToTalk: holdToTalk)
             }
             .store(in: &cancellables)
-        settings.$headphoneQuality
-            .sink { [headphoneQuality] in headphoneQuality.isOn = $0 }
-            .store(in: &cancellables)
+        headphoneQuality.start()
         settings.$launchAtLogin
             .dropFirst()
             .sink { LoginItem.sync(enabled: $0) }
@@ -392,6 +391,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let usage = await historyModel.usage(), StarPrompt.isDue(in: usage, dismissals: settings.starPromptDismissals) else { return }
             settings.starToastShown = true
             toast.show("Enjoying Voz? Give it a star on GitHub from the menu bar.")
+        }
+    }
+
+    private func keepSpeechModelWarm() {
+        Task {
+            while true {
+                try? await Task.sleep(for: .seconds(60), tolerance: .seconds(10))
+                if dictation.phase == .idle { await speechEngine.keepWarm() }
+            }
         }
     }
 
