@@ -214,7 +214,7 @@ final class StatusItemController: NSObject {
         switch status {
         case .ready where iconIsBehindNotch: "\(DictationHint.idle(hotkey: settings.hotkey, holdToTalk: settings.holdToTalk)). \(MenuBarNotch.hint)"
         case .ready: DictationHint.idle(hotkey: settings.hotkey, holdToTalk: settings.holdToTalk)
-        case .recording: history.records.isEmpty ? DictationHint.recording(hotkey: settings.hotkey, holdToTalk: settings.holdToTalk) : ""
+        case .recording: DictationHint.recording(hotkey: settings.hotkey, holdToTalk: settings.holdToTalk)
         case .transcribing: "Turning your speech into text"
         case let .loadingModel(detail, _): detail
         case let .modelFailed(message): message
