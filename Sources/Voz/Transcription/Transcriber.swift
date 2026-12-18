@@ -22,6 +22,10 @@ actor Transcriber {
     private let report: StatusReport
     private let booster = VocabularyBooster()
     private var scriptFilter: Language?
+    private let coherePipeline = CoherePipeline()
+    private var cohere: CoherePipeline.LoadedModels?
+    private var cohereLoading: Task<CoherePipeline.LoadedModels, Error>?
+    private var cohereLanguage: CohereAsrConfig.Language?
     private static let downloadableVersions: [AsrModelVersion] = [.ultra, .redux, .v2, .v3]
 
     init(report: @escaping StatusReport = { _, _ in }) {
@@ -29,7 +33,7 @@ actor Transcriber {
     }
 
     func isReady(_ model: SpeechModel) -> Bool {
-        loaded?.model == model
+        model == .cohereNano ? cohere != nil : loaded?.model == model
     }
 
     func prepareVocabulary(_ terms: [VocabularyTerm]) async throws {
@@ -38,6 +42,7 @@ actor Transcriber {
 
     func setLanguages(_ languages: [SpeechLanguage]) {
         scriptFilter = SpeechLanguage.scriptFilter(for: languages)
+        cohereLanguage = CohereModel.language(for: languages)
     }
 
     /// Choosing a model stops the download of any other, also when the chosen one is already loaded, and deletes its partial files
@@ -49,6 +54,10 @@ actor Transcriber {
                 Task { await remove(version) }
             }
         }
+        if model == .cohereNano {
+            _ = try await cohereModels()
+            return
+        }
         guard model.modelVersion != nil else { return }
         _ = try await manager(for: model)
     }
@@ -56,9 +65,14 @@ actor Transcriber {
     /// macOS drops an idle model from the Neural Engine, and the next transcription then waits for it to load again,
     /// behind whatever else the system is compiling. A second of silence makes that wait happen now.
     func keepWarm() async {
-        guard let loaded else { return }
         let started = ContinuousClock.now
-        await Self.warmUp(loaded.manager)
+        if let cohere {
+            _ = try? await coherePipeline.transcribe(audio: Self.silence, models: cohere, language: .english)
+        } else if let loaded {
+            await Self.warmUp(loaded.manager)
+        } else {
+            return
+        }
         let elapsed = ContinuousClock.now - started
         if elapsed > .seconds(1) { Log.app.notice("Speech model had gone cold, back in \(elapsed.wholeMilliseconds) ms") }
     }
@@ -67,6 +81,12 @@ actor Transcriber {
         let inUse = [model.modelVersion, loading?.model.modelVersion].compactMap { $0 }
         for version in Self.downloadableVersions where !inUse.contains(version) {
             await remove(version)
+        }
+        if model != .cohereNano, cohereLoading == nil, FileManager.default.fileExists(atPath: CohereModel.directory.path) {
+            cohere = nil
+            try? FileManager.default.removeItem(at: CohereModel.directory)
+            report(.cohereNano, .notLoaded)
+            Log.app.notice("Removed unused model \(CohereModel.checkpoint.rawValue)")
         }
     }
 
@@ -86,6 +106,11 @@ actor Transcriber {
     }
 
     func transcribe(_ samples: [Float], model: SpeechModel, vocabulary: [String]) async throws -> TranscriptionResult {
+        if model == .cohereNano {
+            let result = try await coherePipeline.transcribeLong(audio: samples, models: cohereModels(), language: cohereLanguage)
+            let seconds = Double(samples.count) / Double(CohereAsrConfig.sampleRate)
+            return TranscriptionResult(text: result.text, audioSeconds: seconds, processingSeconds: result.totalSeconds, model: model.rawValue)
+        }
         let manager = try await manager(for: model)
         var decoderState = TdtDecoderState.make()
         let result = try await manager.transcribe(samples, decoderState: &decoderState, language: scriptFilter)
@@ -169,10 +194,57 @@ actor Transcriber {
         }
     }
 
+    private func cohereModels() async throws -> CoherePipeline.LoadedModels {
+        if let cohere { return cohere }
+        let task = cohereLoading ?? makeCohereLoadTask()
+        cohereLoading = task
+        defer { if cohereLoading == task { cohereLoading = nil } }
+        do {
+            let models = try await task.value
+            cohere = models
+            return models
+        } catch {
+            Log.app.error("Model \(SpeechModel.cohereNano.rawValue) failed: \(error.localizedDescription, privacy: .public)")
+            report(.cohereNano, .failed(CohereModel.isDownloaded ? "Could not load the model" : "Download failed. Check your connection"))
+            throw error
+        }
+    }
+
+    private func makeCohereLoadTask() -> Task<CoherePipeline.LoadedModels, Error> {
+        let report = report
+        let pipeline = coherePipeline
+        return Task {
+            let model = SpeechModel.cohereNano
+            let directory = CohereModel.directory
+            let loadStart = ContinuousClock.now
+            if !CohereModel.isDownloaded {
+                report(model, .downloading(fraction: 0))
+                try await ModelHub.download(CohereModel.checkpoint.repo, to: MLModelConfigurationUtils.defaultModelsDirectory()) { progress in
+                    switch progress.phase {
+                    case .listing, .downloading:
+                        report(model, .downloading(fraction: progress.fractionCompleted))
+                    case .compiling:
+                        report(model, .compiling)
+                    }
+                }
+            }
+            report(model, .compiling)
+            let models = try await CoherePipeline.loadModels(
+                encoderDir: directory, decoderDir: directory, vocabDir: directory,
+                model: CohereModel.checkpoint, wordTimestamps: false)
+            _ = try? await pipeline.transcribe(audio: Self.silence, models: models, language: .english)
+            Log.app.notice("Cohere \(CohereModel.checkpoint.rawValue) ready in \((ContinuousClock.now - loadStart).wholeMilliseconds) ms")
+            report(model, .ready(bytes: Self.directorySize(directory)))
+            return models
+        }
+    }
+
+    private static let silence = [Float](repeating: 0, count: Int(RecordingFilter.sampleRate))
+
     private static func warmUp(_ manager: AsrManager) async {
         var decoderState = TdtDecoderState.make()
         do {
-            _ = try await manager.transcribe([Float](repeating: 0, count: Int(RecordingFilter.sampleRate)), decoderState: &decoderState)
+            _ = try await manager.transcribe(silence, decoderState: &decoderState)
         } catch {
             Log.app.error("Parakeet warm-up failed: \(error.localizedDescription, privacy: .private)")
         }
@@ -190,6 +262,7 @@ actor Transcriber {
 
 extension SpeechModel {
     var isDownloaded: Bool {
+        if self == .cohereNano { return CohereModel.isDownloaded }
         guard let modelVersion else { return true }
         return AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: modelVersion), version: modelVersion)
     }
@@ -198,7 +271,7 @@ extension SpeechModel {
         switch self {
         case .parakeetUltra: .ultra
         case .parakeetEnglish: .v2
-        case .appleSpeech: nil
+        case .cohereNano, .appleSpeech: nil
         }
     }
 }

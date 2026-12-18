@@ -3,12 +3,14 @@ import Foundation
 enum SpeechModel: String, CaseIterable, Sendable {
     case parakeetUltra = "parakeet-ultra"
     case parakeetEnglish = "parakeet-english-v2"
+    case cohereNano = "cohere-transcribe-2-nano"
     case appleSpeech = "apple-speech"
 
     var name: String {
         switch self {
         case .parakeetUltra: "Ultra"
         case .parakeetEnglish: "English v2"
+        case .cohereNano: "2.0 Nano"
         case .appleSpeech: "Apple"
         }
     }
@@ -16,6 +18,7 @@ enum SpeechModel: String, CaseIterable, Sendable {
     var family: String {
         switch self {
         case .parakeetUltra, .parakeetEnglish: "Parakeet"
+        case .cohereNano: "Cohere"
         case .appleSpeech: "macOS"
         }
     }
@@ -24,6 +27,7 @@ enum SpeechModel: String, CaseIterable, Sendable {
         switch self {
         case .parakeetUltra: "25 languages"
         case .parakeetEnglish: "English"
+        case .cohereNano: "14 languages"
         case .appleSpeech: "2 languages"
         }
     }
@@ -32,6 +36,7 @@ enum SpeechModel: String, CaseIterable, Sendable {
         switch self {
         case .parakeetUltra: 3.8
         case .parakeetEnglish: 3.2
+        case .cohereNano: 4.5
         case .appleSpeech: 4.6
         }
     }
@@ -40,6 +45,7 @@ enum SpeechModel: String, CaseIterable, Sendable {
         switch self {
         case .parakeetUltra: 127
         case .parakeetEnglish: 146
+        case .cohereNano: 85
         case .appleSpeech: 70
         }
     }
@@ -48,6 +54,7 @@ enum SpeechModel: String, CaseIterable, Sendable {
         switch self {
         case .parakeetUltra: "630 MB"
         case .parakeetEnglish: "480 MB"
+        case .cohereNano: "560 MB"
         case .appleSpeech: "Built in"
         }
     }
